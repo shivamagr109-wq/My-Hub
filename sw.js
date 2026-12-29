@@ -1,4 +1,4 @@
-const CACHE = 'myhub-v3.5';
+const CACHE = 'myhub-v3.6';
 const ASSETS = [
   './', './index.html', './studies.html', './revise.html',
   './analytics.html', './focus.html', './coaching.html',
