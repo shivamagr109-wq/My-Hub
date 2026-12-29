@@ -415,6 +415,218 @@
         : '<div class="empty">No lessons logged yet.</div>';
     }
 
+    /* ---------- NOTES & GOOGLE DRIVE PDF UPLOAD (PIN PROTECTED) ---------- */
+    function setNoteFilter(c) { noteFilter = c; renderNotes(); }
+
+    function triggerPDFUpload() {
+      const sub = getSubjectVal('noteSub', 'noteSubCustom');
+      const topic = document.getElementById('noteTopic').value.trim();
+      if (!sub || !topic) return alert('First select/enter Subject and Chapter / Topic so Drive can create the nested folder.');
+      document.getElementById('pdfInput').click();
+    }
+
+    function uploadPDFToDrive(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const cls = document.getElementById('noteCls').value;
+      const subject = getSubjectVal('noteSub', 'noteSubCustom');
+      const topic = document.getElementById('noteTopic').value.trim();
+
+      let pin = localStorage.getItem('myhub_upload_pin') || '';
+      if (!pin) {
+        pin = prompt('Enter your Upload PIN:');
+        if (!pin) { input.value = ''; return; }
+        localStorage.setItem('myhub_upload_pin', pin.trim());
+      }
+
+      const status = document.getElementById('uploadStatus');
+      status.textContent = `Uploading "${file.name}" to ${cls} → ${subject} → ${topic}...`;
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const base64 = String(reader.result).split(',')[1];
+          const res = await fetch(GAS_UPLOAD_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              pin,
+              cls, subject, topic,
+              fileName: file.name,
+              mimeType: file.type || 'application/pdf',
+              base64
+            })
+          });
+          const data = await res.json();
+          if (data && data.ok && data.url) {
+            document.getElementById('notePdfUrl').value = data.url;
+            status.innerHTML = `✅ Uploaded! Saved to <strong>${cls} / ${subject} / ${topic}</strong>`;
+          } else {
+            if (data && data.error === 'Invalid upload PIN.') {
+              localStorage.removeItem('myhub_upload_pin');
+            }
+            status.textContent = `❌ Upload error: ${(data && data.error) || 'Unknown error'}`;
+          }
+        } catch (err) {
+          status.textContent = '❌ Network/CORS error. Make sure internet is on and Apps Script is set to "Anyone".';
+        }
+      };
+      reader.readAsDataURL(file);
+      input.value = '';
+    }
+
+    function saveNote() {
+      const cls = document.getElementById('noteCls').value;
+      const subject = getSubjectVal('noteSub', 'noteSubCustom');
+      const topic = document.getElementById('noteTopic').value.trim();
+      const body = document.getElementById('noteBody').value.trim();
+      const pdfUrl = document.getElementById('notePdfUrl').value.trim();
+      if (!subject || !topic) return alert('Please select/enter Subject and Chapter / Topic.');
+      if (!body && !pdfUrl) return alert('Please write a note or attach/upload a PDF.');
+      notes.unshift({ id: Date.now(), date: getTodayISO(), cls, subject, topic, body, pdfUrl });
+      setData('coaching_notes', notes);
+      document.getEle text..." oninput="renderNotes()" />
+      <div class="tabs no-print" id="noteClassTabs"></div>
+      <div id="noteList"></div>
+    </div>
+  </div>
+
+  <!-- Full Note Reader Sheet -->
+  <div id="readerOverlay" class="sheet-overlay" onclick="if(event.target === this) closeReader()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div>
+          <span id="rdBadge" class="cls-badge">Class</span>
+          <h3 id="rdTitle" style="margin-top:4px; font-size:1rem;">Topic</h3>
+        </div>
+        <button class="sheet-close" onclick="closeReader()">✕</button>
+      </div>
+      <div class="sheet-body" id="rdBody"></div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a class="nav-item" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
+    <a class="nav-item" href="studies.html"><span class="ico">📚</span><span>Studies</span></a>
+    <a class="nav-item" href="revise.html"><span class="ico">🧠</span><span>Revise</span></a>
+    <a class="nav-item active" href="coaching.html"><span class="ico">🎓</span><span>Coach</span></a>
+    <a class="nav-item" href="vault.html"><span class="ico">✍️</span><span>Vault</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    const GAS_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbzN9sWCljP5y6nDxuBrGNYIabCWjVRX8LvVGZ2CEZQ-z7yUEvC8g3m8CzVuaNPwbegS9Q/exec';
+
+    const CLASSES = ['All', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12'];
+
+    const SUBJECTS_BY_CLASS = {
+      'Class 6':  ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer Applications', 'Other...'],
+      'Class 7':  ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer Applications', 'Other...'],
+      'Class 8':  ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer (Java / Python / HTML)', 'Other...'],
+      'Class 9':  ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer (Java / Python)', 'Other...'],
+      'Class 10': ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer (Java / Python)', 'Other...'],
+      'Class 11': ['Accountancy', 'Economics', 'Commerce', 'Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi', 'Computer Science', 'Other...'],
+      'Class 12': ['Accountancy', 'Economics', 'Commerce', 'Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi', 'Computer Science', 'Other...']
+    };
+
+    function populateSubjects(clsId, subId, customId) {
+      const cls = document.getElementById(clsId).value;
+      const list = SUBJECTS_BY_CLASS[cls] || ['General', 'Other...'];
+      const sel = document.getElementById(subId);
+      sel.innerHTML = list.map(s => `<option value="${s}">${s}</option>`).join('');
+      const box = document.getElementById(customId);
+      box.classList.add('hidden');
+      box.value = '';
+    }
+
+    function handleCustomSub(sel, customId) {
+      const box = document.getElementById(customId);
+      const isOther = sel.value === 'Other...';
+      box.classList.toggle('hidden', !isOther);
+      if (isOther) box.focus();
+    }
+
+    function getSubjectVal(subId, customId) {
+      const val = document.getElementById(subId).value;
+      return val === 'Other...' ? document.getElementById(customId).value.trim() : val;
+    }
+
+    let lessons = getData('coaching', []);
+    let notes = getData('coaching_notes', []);
+    let logFilter = 'All';
+    let noteFilter = 'All';
+
+    function switchTab(tab, el) {
+      document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('tabLog').classList.toggle('hidden', tab !== 'log');
+      document.getElementById('tabNotes').classList.toggle('hidden', tab !== 'notes');
+    }
+
+    function buildFilterTabs(containerId, active, fnName) {
+      document.getElementById(containerId).innerHTML = CLASSES.map(c =>
+        `<button class="tab-btn ${active === c ? 'active' : ''}" onclick="${fnName}('${c}')">${c}</button>`
+      ).join('');
+    }
+
+    /* ---------- TEACHING LOG ---------- */
+    function setLogFilter(c) { logFilter = c; renderLessons(); }
+
+    function addLesson() {
+      const cls = document.getElementById('logCls').value;
+      const subject = getSubjectVal('logSub', 'logSubCustom');
+      const topic = document.getElementById('logTopic').value.trim();
+      const note = document.getElementById('logNote').value.trim();
+      if (!subject || !topic) return alert('Please select/enter Subject and Topic.');
+      lessons.unshift({ id: Date.now(), date: getTodayISO(), cls, subject, topic, note });
+      setData('coaching', lessons);
+      document.getElementById('logTopic').value = '';
+      document.getElementById('logNote').value = '';
+      renderLessons();
+    }
+
+    function deleteLesson(id) {
+      if (!confirm('Delete this lesson log?')) return;
+      lessons = lessons.filter(l => l.id !== id);
+      setData('coaching', lessons);
+      renderLessons();
+    }
+
+    function calcTeachStreak() {
+      const dates = new Set(lessons.map(l => l.date));
+      let streak = 0;
+      const d = new Date();
+      while (true) {
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        if (dates.has(iso)) { streak++; d.setDate(d.getDate() - 1); }
+        else break;
+      }
+      return streak;
+    }
+
+    function renderLessons() {
+      buildFilterTabs('logClassTabs', logFilter, 'setLogFilter');
+      document.getElementById('totalLessons').textContent = lessons.length;
+      document.getElementById('teachStreak').textContent = calcTeachStreak();
+      const list = logFilter === 'All' ? lessons : lessons.filter(l => l.cls === logFilter);
+      document.getElementById('lessonList').innerHTML = list.length
+        ? list.map(l => `
+          <div class="lesson-card">
+            <div class="lesson-head">
+              <div>
+                <span class="cls-badge">${l.cls}</span>
+                <strong>${l.subject} — ${l.topic}</strong>
+                <div class="lesson-meta">${l.date}</div>
+              </div>
+              <button class="del-btn" onclick="deleteLesson(${l.id})">✕</button>
+            </div>
+            ${l.note ? `<div class="lesson-note">↳ ${l.note}</div>` : ''}
+          </div>
+        `).join('')
+        : '<div class="empty">No lessons logged yet.</div>';
+    }
+
     /* ---------- NOTES & GOOGLE DRIVE PDF UPLOAD ---------- */
     function setNoteFilter(c) { noteFilter = c; renderNotes(); }
 
