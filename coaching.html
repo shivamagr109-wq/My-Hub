@@ -22,6 +22,7 @@
       font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
+      transition: all 0.18s ease;
     }
     .mode-tab.active {
       background: var(--accent-glow);
@@ -51,18 +52,61 @@
       border-color: var(--accent);
       color: var(--accent);
     }
+
+    /* Aesthetic Inputs & Custom Dropdowns */
     .field, textarea.field {
       width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--input-bg, rgba(2, 6, 23, 0.65));
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: var(--input-bg, rgba(15, 23, 42, 0.78));
       color: var(--text);
       font-size: 0.86rem;
-      margin-bottom: 8px;
+      font-weight: 500;
+      margin-bottom: 9px;
       outline: none;
+      box-sizing: border-box;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field:hover, textarea.field:hover {
+      border-color: rgba(148, 163, 184, 0.42);
+    }
+    .field:focus, textarea.field:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    select.field {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      padding-right: 36px;
+      cursor: pointer;
+      background-color: var(--input-bg, rgba(15, 23, 42, 0.88));
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      background-size: 16px;
+    }
+    select.field:focus {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    }
+    select.field option {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px;
+      font-size: 0.9rem;
+    }
+    .field-label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin: 0 0 4px 2px;
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     .lesson-card, .note-card, .student-card {
       background: var(--surface-alt, rgba(2, 6, 23, 0.45));
       border: 1px solid var(--border);
@@ -76,9 +120,9 @@
       align-items: center;
       text-decoration: none;
       color: var(--text);
-      transition: border-color 0.15s ease;
+      transition: border-color 0.15s ease, transform 0.12s ease;
     }
-    .student-card:hover { border-color: var(--accent); }
+    .student-card:hover { border-color: var(--accent); transform: translateY(-1px); }
     .student-name { font-size: 0.96rem; font-weight: 700; color: var(--text); }
     .student-avg {
       font-size: 1rem;
@@ -139,9 +183,9 @@
     .del-btn { background: none; border: none; color: var(--rose); font-size: 0.88rem; cursor: pointer; flex-shrink: 0; }
     .upload-box {
       border: 1px dashed var(--accent);
-      border-radius: 10px;
-      padding: 10px;
-      margin-bottom: 8px;
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 9px;
       text-align: center;
       background: var(--accent-glow);
     }
@@ -266,12 +310,18 @@
           <button type="button" class="chip-btn" onclick="cancelLessonEdit()">Cancel</button>
         </div>
         <div class="row-2">
-          <select id="logCls" class="field" onchange="populateSubjects('logCls','logSub','logSubCustom')">
-            <option>Class 6</option><option>Class 7</option><option>Class 8</option>
-            <option>Class 9</option><option selected>Class 10</option>
-            <option>Class 11</option><option>Class 12</option>
-          </select>
-          <select id="logSub" class="field" onchange="handleCustomSub(this, 'logSubCustom')"></select>
+          <div>
+            <label class="field-label" for="logCls">Class</label>
+            <select id="logCls" class="field" onchange="populateSubjects('logCls','logSub','logSubCustom')">
+              <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+              <option>Class 9</option><option selected>Class 10</option>
+              <option>Class 11</option><option>Class 12</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="logSub">Subject</label>
+            <select id="logSub" class="field" onchange="handleCustomSub(this, 'logSubCustom')"></select>
+          </div>
         </div>
         <input type="text" id="logSubCustom" class="field hidden" placeholder="Type custom subject name..." />
         <input type="text" id="logTopic" class="field" placeholder="Chapter / Topic taught" />
@@ -295,12 +345,18 @@
           <button type="button" class="chip-btn" onclick="cancelNoteEdit()">Cancel</button>
         </div>
         <div class="row-2">
-          <select id="noteCls" class="field" onchange="populateSubjects('noteCls','noteSub','noteSubCustom')">
-            <option>Class 6</option><option>Class 7</option><option>Class 8</option>
-            <option>Class 9</option><option selected>Class 10</option>
-            <option>Class 11</option><option>Class 12</option>
-          </select>
-          <select id="noteSub" class="field" onchange="handleCustomSub(this, 'noteSubCustom')"></select>
+          <div>
+            <label class="field-label" for="noteCls">Class</label>
+            <select id="noteCls" class="field" onchange="populateSubjects('noteCls','noteSub','noteSubCustom')">
+              <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+              <option>Class 9</option><option selected>Class 10</option>
+              <option>Class 11</option><option>Class 12</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="noteSub">Subject</label>
+            <select id="noteSub" class="field" onchange="handleCustomSub(this, 'noteSubCustom')"></select>
+          </div>
         </div>
         <input type="text" id="noteSubCustom" class="field hidden" placeholder="Type custom subject name..." />
         <input type="text" id="noteTopic" class="field" placeholder="Chapter / Topic (creates folder in Drive)" />
@@ -328,15 +384,22 @@
           <span>Log Test Marks</span>
           <button class="icon-btn" style="padding:4px 8px; font-size:0.68rem;" onclick="downloadCSV('myhub_marks.csv', ['Date','Student','Class','Subject','Chapter','Scored','OutOf','Pct'], marks.map(m=>[m.date,m.student,m.cls,m.subject,m.chapter,m.scored,m.outOf,Math.round((m.scored/m.outOf)*100)+'%']))">CSV</button>
         </div>
+        <label class="field-label" for="mkStudent">Student Name</label>
         <input type="text" id="mkStudent" class="field" list="studentSuggestions" placeholder="Student Name (e.g., Madhav, Raghav)" style="font-weight:600;" />
         <datalist id="studentSuggestions"></datalist>
         <div class="row-2">
-          <select id="mkCls" class="field" onchange="populateSubjects('mkCls','mkSub','mkSubCustom')">
-            <option>Class 6</option><option>Class 7</option><option>Class 8</option>
-            <option>Class 9</option><option selected>Class 10</option>
-            <option>Class 11</option><option>Class 12</option>
-          </select>
-          <select id="mkSub" class="field" onchange="handleCustomSub(this, 'mkSubCustom')"></select>
+          <div>
+            <label class="field-label" for="mkCls">Class</label>
+            <select id="mkCls" class="field" onchange="populateSubjects('mkCls','mkSub','mkSubCustom')">
+              <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+              <option>Class 9</option><option selected>Class 10</option>
+              <option>Class 11</option><option>Class 12</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="mkSub">Subject</label>
+            <select id="mkSub" class="field" onchange="handleCustomSub(this, 'mkSubCustom')"></select>
+          </div>
         </div>
         <input type="text" id="mkSubCustom" class="field hidden" placeholder="Type custom subject name..." />
         <input type="text" id="mkChapter" class="field" placeholder="Chapter / Test Name" />
@@ -483,7 +546,7 @@
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    /* ---------- PRINTABLE SHEET (FEATURE #6) ---------- */
+    /* ---------- PRINTABLE SHEET ---------- */
     function printSheet(title, subtitle, sections) {
       const win = window.open('', '_blank', 'width=800,height=650');
       if (!win) return alert('Allow pop-ups to open the printable sheet.');
@@ -771,12 +834,6 @@
 
     function closeReader() { document.getElementById('readerOverlay').classList.remove('open'); }
 
-    function copyNote(id) {
-      const n = notes.find(x => x.id === id);
-      if (!n || !n.body) return;
-      copyText(n.body, 'Notes copied!');
-    }
-
     function deleteNote(id) {
       if (!confirm('Delete this note entry from MyHub? (The PDF stays safe in Google Drive.)')) return;
       notes = notes.filter(x => x.id !== id);
@@ -816,7 +873,7 @@
         : '<div class="empty">No notes or PDFs saved yet.</div>';
     }
 
-    /* ---------- STUDENT TEST MARKS (FEATURE #1: STUDENT-FIRST) ---------- */
+    /* ---------- STUDENT TEST MARKS ---------- */
     function setMarkFilter(c) { markFilter = c; renderStudents(); }
 
     function addMark() {
@@ -845,7 +902,6 @@
     function renderStudents() {
       buildFilterTabs('markClassTabs', markFilter, 'setMarkFilter');
 
-      // Group marks by student (case-insensitive key)
       const map = new Map();
       marks.forEach(m => {
         const key = m.student.trim().toLowerCase();
@@ -855,7 +911,6 @@
         map.get(key).tests.push(m);
       });
 
-      // Populate autocomplete datalist for fast entry
       document.getElementById('studentSuggestions').innerHTML = Array.from(map.values())
         .sort((a, b) => a.name.localeCompare(b.name))
         .map(s => `<option value="${escapeHtml(s.name)}">`)
@@ -872,7 +927,7 @@
             const totalOut = s.tests.reduce((sum, t) => sum + Number(t.outOf), 0);
             const avg = totalOut > 0 ? Math.round((totalScored / totalOut) * 100) : 0;
             const weakCount = s.tests.filter(t => (t.scored / t.outOf) * 100 < 60).length;
-            const url = `student.html?name=${encodeURIComponent(s.name)}`;
+            const url = `./student.html?name=${encodeURIComponent(s.name)}`;
             return `
               <a class="student-card" href="${url}">
                 <div>
