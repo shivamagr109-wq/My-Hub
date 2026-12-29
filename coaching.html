@@ -123,7 +123,7 @@
     .hidden { display: none !important; }
     .empty { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 14px 0; }
 
-    /* Reader Bottom Sheet */
+    /* Bottom Sheet (Reader & PIN Modal) */
     .sheet-overlay {
       position: fixed;
       inset: 0;
@@ -265,7 +265,7 @@
 
         <div class="upload-box">
           <input type="file" id="pdfInput" accept="application/pdf" style="display:none;" onchange="uploadPDFToDrive(this)" />
-          <button type="button" class="chip-btn primary" onclick="triggerPDFUpload()">⬆ Upload PDF to Nested Drive Folder</button>
+          <button type="button" class="chip-btn primary" onclick="openPinModal()">⬆ Upload PDF to Nested Drive Folder</button>
           <div class="upload-status" id="uploadStatus">Saves automatically to: Class → Subject → Topic</div>
         </div>
 
@@ -291,6 +291,19 @@
         <button class="sheet-close" onclick="closeReader()">✕</button>
       </div>
       <div class="sheet-body" id="rdBody"></div>
+    </div>
+  </div>
+
+  <!-- PIN Lock Bottom Sheet -->
+  <div id="pinOverlay" class="sheet-overlay" onclick="if(event.target === this) closePinModal()">
+    <div class="sheet" style="max-height:auto;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3 style="margin:0; font-size:1rem;">🔒 Enter Upload PIN</h3>
+        <button class="sheet-close" onclick="closePinModal()">✕</button>
+      </div>
+      <input type="password" id="modalPinInput" class="field" placeholder="Enter your PIN" inputmode="numeric" style="text-align:center; font-size:1.1rem; letter-spacing:4px;" />
+      <button type="button" class="btn" onclick="confirmPinAndPickFile()">Unlock &amp; Select PDF</button>
     </div>
   </div>
 
@@ -344,7 +357,7 @@
     let notes = getData('coaching_notes', []);
     let logFilter = 'All';
     let noteFilter = 'All';
-    let sessionUploadPin = localStorage.getItem('myhub_upload_pin') || '';
+    let sessionUploadPin = '';
 
     function switchTab(tab, el) {
       document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
@@ -416,20 +429,27 @@
         : '<div class="empty">No lessons logged yet.</div>';
     }
 
-    /* ---------- NOTES & GOOGLE DRIVE PDF UPLOAD (AUTO PIN PROMPT) ---------- */
+    /* ---------- NOTES & GOOGLE DRIVE PDF UPLOAD (PIN MODAL) ---------- */
     function setNoteFilter(c) { noteFilter = c; renderNotes(); }
 
-    function triggerPDFUpload() {
+    function openPinModal() {
       const sub = getSubjectVal('noteSub', 'noteSubCustom');
       const topic = document.getElementById('noteTopic').value.trim();
       if (!sub || !topic) return alert('First select/enter Subject and Chapter / Topic so Drive can create the nested folder.');
+      document.getElementById('modalPinInput').value = '';
+      document.getElementById('pinOverlay').classList.add('open');
+      setTimeout(() => document.getElementById('modalPinInput').focus(), 100);
+    }
 
-      const pin = prompt('Enter Upload PIN:', sessionUploadPin);
-      if (pin === null) return; // cancelled
-      if (!pin.trim()) return alert('Upload PIN is required.');
+    function closePinModal() {
+      document.getElementById('pinOverlay').classList.remove('open');
+    }
 
-      sessionUploadPin = pin.trim();
-      localStorage.setItem('myhub_upload_pin', sessionUploadPin);
+    function confirmPinAndPickFile() {
+      const pin = (document.getElementById('modalPinInput').value || '').trim();
+      if (!pin) return alert('Please enter your Upload PIN.');
+      sessionUploadPin = pin;
+      closePinModal();
       document.getElementById('pdfInput').click();
     }
 
@@ -464,9 +484,8 @@
             document.getElementById('notePdfUrl').value = data.url;
             status.innerHTML = `✅ Uploaded! Saved to <strong>${cls} / ${subject} / ${topic}</strong>`;
           } else {
-            if (data && data.error === 'Invalid upload PIN.') {
+            if (data && data.error && data.error.toLowerCase().includes('pin')) {
               sessionUploadPin = '';
-              localStorage.removeItem('myhub_upload_pin');
             }
             status.textContent = `❌ Upload error: ${(data && data.error) || 'Unknown error'}`;
           }
