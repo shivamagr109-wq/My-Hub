@@ -120,10 +120,18 @@
       background: var(--accent-glow);
     }
     .upload-status { font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
+    .edit-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
     .hidden { display: none !important; }
     .empty { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 14px 0; }
 
-    /* Reader Bottom Sheet */
+    /* Bottom Sheet (Reader & Compact PIN Prompt) */
     .sheet-overlay {
       position: fixed;
       inset: 0;
@@ -223,8 +231,12 @@
 
       <div class="card no-print">
         <div class="card-title">
-          <span>Log a Lesson</span>
+          <span id="logFormTitle">Log a Lesson</span>
           <button class="icon-btn" style="padding:4px 8px; font-size:0.68rem;" onclick="downloadCSV('myhub_coaching.csv', ['Date','Class','Subject','Topic','Note'], lessons.map(l=>[l.date,l.cls,l.subject,l.topic,l.note||'']))">CSV</button>
+        </div>
+        <div id="logEditBanner" class="edit-banner hidden">
+          <span>Editing saved lesson</span>
+          <button type="button" class="chip-btn" onclick="cancelLessonEdit()">Cancel</button>
         </div>
         <div class="row-2">
           <select id="logCls" class="field" onchange="populateSubjects('logCls','logSub','logSubCustom')">
@@ -237,7 +249,7 @@
         <input type="text" id="logSubCustom" class="field hidden" placeholder="Type custom subject name..." />
         <input type="text" id="logTopic" class="field" placeholder="Chapter / Topic taught" />
         <input type="text" id="logNote" class="field" placeholder="Homework / Next step (optional)" />
-        <button class="btn" onclick="addLesson()">+ Save Lesson</button>
+        <button class="btn" id="logSaveBtn" onclick="addLesson()">+ Save Lesson</button>
       </div>
 
       <div class="tabs no-print" id="logClassTabs"></div>
@@ -248,8 +260,12 @@
     <div id="tabNotes" class="hidden">
       <div class="card no-print">
         <div class="card-title">
-          <span>Save Topic Notes / Upload PDF</span>
-          <span style="font-size:0.68rem; color:var(--green);">Drive Connected ● [PIN-v3]</span>
+          <span id="noteFormTitle">Save Topic Notes / Upload PDF</span>
+          <span style="font-size:0.68rem; color:var(--green);">Drive Connected ● [PIN-v4]</span>
+        </div>
+        <div id="noteEditBanner" class="edit-banner hidden">
+          <span>Editing saved note</span>
+          <button type="button" class="chip-btn" onclick="cancelNoteEdit()">Cancel</button>
         </div>
         <div class="row-2">
           <select id="noteCls" class="field" onchange="populateSubjects('noteCls','noteSub','noteSubCustom')">
@@ -264,24 +280,13 @@
         <textarea id="noteBody" class="field" style="min-height:110px;" placeholder="Write or paste long teaching notes, formulas, Q&A, or explanations here..."></textarea>
 
         <div class="upload-box">
-          <label for="uploadPin" style="display:block; font-size:0.75rem; font-weight:700; margin-bottom:6px; color:var(--text);">
-            🔒 Upload PIN (required to upload PDF)
-          </label>
-          <input
-            type="password"
-            id="uploadPin"
-            class="field"
-            inputmode="numeric"
-            placeholder="Type your PIN here first"
-            style="text-align:center; font-size:1rem; letter-spacing:4px; margin-bottom:8px;"
-          />
           <input type="file" id="pdfInput" accept="application/pdf" style="display:none;" onchange="uploadPDFToDrive(this)" />
-          <button type="button" class="chip-btn primary" onclick="triggerPDFUpload()">⬆ Upload PDF to Nested Drive Folder</button>
+          <button type="button" class="chip-btn primary" onclick="openPinModal()">⬆ Upload PDF to Nested Drive Folder</button>
           <div class="upload-status" id="uploadStatus">Saves automatically to: Class → Subject → Topic</div>
         </div>
 
         <input type="url" id="notePdfUrl" class="field" placeholder="Google Drive PDF Link (auto-filled on upload, or paste manually)" />
-        <button class="btn" onclick="saveNote()">+ Save Note &amp; PDF Link</button>
+        <button class="btn" id="noteSaveBtn" onclick="saveNote()">+ Save Note &amp; PDF Link</button>
       </div>
 
       <input type="text" id="noteSearch" class="search-input no-print" placeholder="Search class, subject, topic, or note text..." oninput="renderNotes()" />
@@ -302,6 +307,19 @@
         <button class="sheet-close" onclick="closeReader()">✕</button>
       </div>
       <div class="sheet-body" id="rdBody"></div>
+    </div>
+  </div>
+
+  <!-- Compact PIN Modal (Only opens when you tap Upload) -->
+  <div id="pinOverlay" class="sheet-overlay" onclick="if(event.target === this) closePinModal()">
+    <div class="sheet" style="max-height:auto;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3 style="margin:0; font-size:1rem;">🔒 Enter Upload PIN</h3>
+        <button class="sheet-close" onclick="closePinModal()">✕</button>
+      </div>
+      <input type="password" id="modalPinInput" class="field" inputmode="numeric" placeholder="PIN" style="text-align:center; font-size:1.1rem; letter-spacing:4px;" onkeydown="if(event.key==='Enter') confirmPinAndPickFile()" />
+      <button type="button" class="btn" onclick="confirmPinAndPickFile()">Unlock &amp; Select PDF</button>
     </div>
   </div>
 
@@ -339,6 +357,21 @@
       box.value = '';
     }
 
+    function setSubjectValue(clsId, subId, customId, cls, subject) {
+      document.getElementById(clsId).value = cls;
+      populateSubjects(clsId, subId, customId);
+      const sel = document.getElementById(subId);
+      const hasOption = Array.from(sel.options).some(o => o.value === subject);
+      if (hasOption) {
+        sel.value = subject;
+      } else {
+        sel.value = 'Other...';
+        const box = document.getElementById(customId);
+        box.classList.remove('hidden');
+        box.value = subject;
+      }
+    }
+
     function handleCustomSub(sel, customId) {
       const box = document.getElementById(customId);
       const isOther = sel.value === 'Other...';
@@ -355,6 +388,9 @@
     let notes = getData('coaching_notes', []);
     let logFilter = 'All';
     let noteFilter = 'All';
+    let editingLessonId = null;
+    let editingNoteId = null;
+    let pendingUploadPin = '';
 
     function switchTab(tab, el) {
       document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
@@ -369,6 +405,14 @@
       ).join('');
     }
 
+    function copyText(text, okMsg) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => alert(okMsg));
+      } else {
+        alert(text);
+      }
+    }
+
     /* ---------- TEACHING LOG ---------- */
     function setLogFilter(c) { logFilter = c; renderLessons(); }
 
@@ -378,17 +422,58 @@
       const topic = document.getElementById('logTopic').value.trim();
       const note = document.getElementById('logNote').value.trim();
       if (!subject || !topic) return alert('Please select/enter Subject and Topic.');
-      lessons.unshift({ id: Date.now(), date: getTodayISO(), cls, subject, topic, note });
+
+      if (editingLessonId !== null) {
+        const idx = lessons.findIndex(l => l.id === editingLessonId);
+        if (idx !== -1) lessons[idx] = { ...lessons[idx], cls, subject, topic, note };
+        cancelLessonEdit();
+      } else {
+        lessons.unshift({ id: Date.now(), date: getTodayISO(), cls, subject, topic, note });
+        document.getElementById('logTopic').value = '';
+        document.getElementById('logNote').value = '';
+      }
       setData('coaching', lessons);
+      renderLessons();
+    }
+
+    function editLesson(id) {
+      const l = lessons.find(x => x.id === id);
+      if (!l) return;
+      editingLessonId = id;
+      setSubjectValue('logCls', 'logSub', 'logSubCustom', l.cls, l.subject);
+      document.getElementById('logTopic').value = l.topic;
+      document.getElementById('logNote').value = l.note || '';
+      document.getElementById('logFormTitle').textContent = 'Edit Lesson';
+      document.getElementById('logSaveBtn').textContent = '✓ Update Lesson';
+      document.getElementById('logEditBanner').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelLessonEdit() {
+      editingLessonId = null;
       document.getElementById('logTopic').value = '';
       document.getElementById('logNote').value = '';
-      renderLessons();
+      document.getElementById('logFormTitle').textContent = 'Log a Lesson';
+      document.getElementById('logSaveBtn').textContent = '+ Save Lesson';
+      document.getElementById('logEditBanner').classList.add('hidden');
+    }
+
+    function copyLessonWhatsApp(id) {
+      const l = lessons.find(x => x.id === id);
+      if (!l) return;
+      const msg = [
+        `*${l.cls} — ${l.subject}* (${l.date})`,
+        `Topic: ${l.topic}`,
+        l.note ? `Homework / Next: ${l.note}` : ''
+      ].filter(Boolean).join('\n');
+      copyText(msg, 'WhatsApp summary copied!');
     }
 
     function deleteLesson(id) {
       if (!confirm('Delete this lesson log?')) return;
       lessons = lessons.filter(l => l.id !== id);
       setData('coaching', lessons);
+      if (editingLessonId === id) cancelLessonEdit();
       renderLessons();
     }
 
@@ -421,46 +506,49 @@
               <button class="del-btn" onclick="deleteLesson(${l.id})">✕</button>
             </div>
             ${l.note ? `<div class="lesson-note">↳ ${l.note}</div>` : ''}
+            <div class="note-actions">
+              <button class="chip-btn" onclick="editLesson(${l.id})">✎ Edit</button>
+              <button class="chip-btn primary" onclick="copyLessonWhatsApp(${l.id})">WhatsApp</button>
+            </div>
           </div>
         `).join('')
         : '<div class="empty">No lessons logged yet.</div>';
     }
 
-    /* ---------- NOTES & GOOGLE DRIVE PDF UPLOAD (DIRECT PIN BOX) ---------- */
+    /* ---------- NOTES & GOOGLE DRIVE PDF UPLOAD (CLICK-TO-ASK PIN) ---------- */
     function setNoteFilter(c) { noteFilter = c; renderNotes(); }
 
-    function triggerPDFUpload() {
+    function openPinModal() {
       const sub = getSubjectVal('noteSub', 'noteSubCustom');
       const topic = document.getElementById('noteTopic').value.trim();
-      const pinInput = document.getElementById('uploadPin');
-      const pin = (pinInput.value || '').trim();
+      if (!sub || !topic) return alert('First select/enter Subject and Chapter / Topic so Drive can create the nested folder.');
+      document.getElementById('modalPinInput').value = '';
+      document.getElementById('pinOverlay').classList.add('open');
+      setTimeout(() => document.getElementById('modalPinInput').focus(), 100);
+    }
 
-      if (!sub || !topic) {
-        return alert('First select/enter Subject and Chapter / Topic.');
-      }
-      if (!pin) {
-        pinInput.focus();
-        return alert('Please type your Upload PIN in the box first.');
-      }
+    function closePinModal() {
+      document.getElementById('pinOverlay').classList.remove('open');
+    }
+
+    function confirmPinAndPickFile() {
+      const pin = (document.getElementById('modalPinInput').value || '').trim();
+      if (!pin) return alert('Please enter your Upload PIN.');
+      pendingUploadPin = pin;
+      closePinModal();
       document.getElementById('pdfInput').click();
     }
 
     function uploadPDFToDrive(input) {
       const file = input.files[0];
       if (!file) return;
-
       const cls = document.getElementById('noteCls').value;
       const subject = getSubjectVal('noteSub', 'noteSubCustom');
       const topic = document.getElementById('noteTopic').value.trim();
-      const pin = (document.getElementById('uploadPin').value || '').trim();
+      const pin = pendingUploadPin;
+      pendingUploadPin = '';
+
       const status = document.getElementById('uploadStatus');
-
-      if (!pin) {
-        status.textContent = '❌ Please enter your Upload PIN first.';
-        input.value = '';
-        return;
-      }
-
       status.textContent = `Uploading "${file.name}" to ${cls} → ${subject} → ${topic}...`;
 
       const reader = new FileReader();
@@ -472,9 +560,7 @@
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({
               pin,
-              cls,
-              subject,
-              topic,
+              cls, subject, topic,
               fileName: file.name,
               mimeType: file.type || 'application/pdf',
               base64
@@ -503,13 +589,56 @@
       const pdfUrl = document.getElementById('notePdfUrl').value.trim();
       if (!subject || !topic) return alert('Please select/enter Subject and Chapter / Topic.');
       if (!body && !pdfUrl) return alert('Please write a note or attach/upload a PDF.');
-      notes.unshift({ id: Date.now(), date: getTodayISO(), cls, subject, topic, body, pdfUrl });
+
+      if (editingNoteId !== null) {
+        const idx = notes.findIndex(n => n.id === editingNoteId);
+        if (idx !== -1) notes[idx] = { ...notes[idx], cls, subject, topic, body, pdfUrl };
+        cancelNoteEdit();
+      } else {
+        notes.unshift({ id: Date.now(), date: getTodayISO(), cls, subject, topic, body, pdfUrl });
+        document.getElementById('noteTopic').value = '';
+        document.getElementById('noteBody').value = '';
+        document.getElementById('notePdfUrl').value = '';
+      }
+      document.getElementById('uploadStatus').textContent = 'Saves automatically to: Class → Subject → Topic';
       setData('coaching_notes', notes);
+      renderNotes();
+    }
+
+    function editNote(id) {
+      const n = notes.find(x => x.id === id);
+      if (!n) return;
+      editingNoteId = id;
+      setSubjectValue('noteCls', 'noteSub', 'noteSubCustom', n.cls, n.subject);
+      document.getElementById('noteTopic').value = n.topic;
+      document.getElementById('noteBody').value = n.body || '';
+      document.getElementById('notePdfUrl').value = n.pdfUrl || '';
+      document.getElementById('noteFormTitle').textContent = 'Edit Note / PDF Link';
+      document.getElementById('noteSaveBtn').textContent = '✓ Update Note';
+      document.getElementById('noteEditBanner').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelNoteEdit() {
+      editingNoteId = null;
       document.getElementById('noteTopic').value = '';
       document.getElementById('noteBody').value = '';
       document.getElementById('notePdfUrl').value = '';
-      document.getElementById('uploadStatus').textContent = 'Saves automatically to: Class → Subject → Topic';
-      renderNotes();
+      document.getElementById('noteFormTitle').textContent = 'Save Topic Notes / Upload PDF';
+      document.getElementById('noteSaveBtn').textContent = '+ Save Note & PDF Link';
+      document.getElementById('noteEditBanner').classList.add('hidden');
+    }
+
+    function copyNoteWhatsApp(id) {
+      const n = notes.find(x => x.id === id);
+      if (!n) return;
+      const msg = [
+        `*${n.cls} — ${n.subject}*`,
+        `Chapter: ${n.topic}`,
+        n.body ? `\n${n.body}` : '',
+        n.pdfUrl ? `\nPDF Link: ${n.pdfUrl}` : ''
+      ].filter(Boolean).join('\n');
+      copyText(msg, 'WhatsApp note summary copied!');
     }
 
     function openReader(id) {
@@ -526,13 +655,14 @@
     function copyNote(id) {
       const n = notes.find(x => x.id === id);
       if (!n || !n.body) return;
-      if (navigator.clipboard) navigator.clipboard.writeText(n.body).then(() => alert('Notes copied!'));
+      copyText(n.body, 'Notes copied!');
     }
 
     function deleteNote(id) {
       if (!confirm('Delete this note entry from MyHub? (The PDF stays safe in Google Drive.)')) return;
       notes = notes.filter(x => x.id !== id);
       setData('coaching_notes', notes);
+      if (editingNoteId === id) cancelNoteEdit();
       renderNotes();
     }
 
@@ -557,6 +687,8 @@
             </div>
             <div class="note-actions">
               ${n.body ? `<button class="chip-btn" onclick="openReader(${n.id})">📖 Read Note</button>` : ''}
+              <button class="chip-btn" onclick="editNote(${n.id})">✎ Edit</button>
+              <button class="chip-btn" onclick="copyNoteWhatsApp(${n.id})">WhatsApp</button>
               ${n.body ? `<button class="chip-btn" onclick="copyNote(${n.id})">Copy</button>` : ''}
               ${n.pdfUrl ? `<a class="chip-btn primary" href="${n.pdfUrl}" target="_blank">📄 Open PDF</a>` : ''}
             </div>
