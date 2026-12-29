@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics — MyHub</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-bottom: 10px;
+      padding-bottom: 2px;
+    }
+    .tab-btn {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .chart-wrap {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 10px 8px;
+      margin-top: 8px;
+    }
+    svg.line-chart {
+      width: 100%;
+      height: 155px;
+      display: block;
+      overflow: visible;
+    }
+    .range-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .range-btn {
+      flex: 1;
+      padding: 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.55);
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .range-btn.active {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Subject-wise horizontal bar breakdown */
+    .bar-row {
+      margin-bottom: 10px;
+    }
+    .bar-row:last-child { margin-bottom: 0; }
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      margin-bottom: 4px;
+    }
+    .bar-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(2, 6, 23, 0.7);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Form & Custom Dark Bottom-Sheet Trigger */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .field {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.65);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+    .picker-trigger {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.65);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+      grid-column: span 2;
+    }
+    .picker-trigger:active { border-color: var(--accent); }
+    .picker-trigger .sub-grp {
+      display: block;
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .picker-chevron { color: var(--muted); font-size: 0.8rem; margin-left: 8px; }
+
+    /* Bottom Sheet Modal */
+    .sheet-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+    .sheet-overlay.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 78vh;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 22px 22px 0 0;
+      padding: 14px 16px 26px;
+      display: flex;
+      flex-direction: column;
+      animation: slideUp 0.2s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+      margin: 0 auto 12px;
+    }
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .sheet-head h3 { font-size: 1rem; font-weight: 700; }
+    .sheet-close {
+      background: rgba(148, 163, 184, 0.14);
+      border: none;
+      color: var(--text);
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .sheet-body { overflow-y: auto; padding-right: 2px; }
+    .grp-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 12px 0 6px 4px;
+    }
+    .opt-item {
+      width: 100%;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 6px;
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+    }
+    .opt-item.selected {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--accent);
+      color: #f8fafc;
+      font-weight: 700;
+    }
+    .opt-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid var(--muted);
+      flex-shrink: 0;
+      margin-left: 10px;
+    }
+    .opt-item.selected .opt-dot {
+      border-color: var(--accent);
+      background: var(--accent);
+      box-shadow: inset 0 0 0 3px #0f172a;
+    }
+
+    .mock-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+    .mock-row:last-child { border-bottom: none; }
+    .score-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .s-ex { background: rgba(52, 211, 153, 0.16); color: var(--green); }
+    .s-pass { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
+    .s-low { background: rgba(251, 113, 133, 0.16); color: var(--rose); }
+    .del-btn { background: none; border: none; color: var(--rose); font-size: 0.86rem; cursor: pointer; margin-left: 8px; }
+    .empty { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 14px 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <h1>Analytics</h1>
+        <p>Study Hours & Mock Scores</p>
+      </div>
+      <a href="index.html" class="icon-btn" style="text-decoration:none;">← Home</a>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="card">
+      <div class="grid-2">
+        <div class="countdown-box">
+          <div class="cd-days stat-accent" id="totalRangeHrs">0.0h</div>
+          <div class="cd-label" id="totalRangeLbl">Total (Last 7 Days)</div>
+        </div>
+        <div class="countdown-box">
+          <div class="cd-days stat-green" id="avgRangeHrs">0.0h</div>
+          <div class="cd-label">Daily Average</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Line Chart Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>Daily Study Hours Trend</span>
+        <span id="activeFilterLbl" style="color:var(--accent); font-size:0.72rem;">All</span>
+      </div>
+
+      <div class="range-row">
+        <button class="range-btn active" onclick="setRange(7, this)">Last 7 Days</button>
+        <button class="range-btn" onclick="setRange(14, this)">Last 14 Days</button>
+        <button class="range-btn" onclick="setRange(30, this)">Last 30 Days</button>
+      </div>
+
+      <div class="tabs" id="courseTabs">
+        <button class="tab-btn active" onclick="setCourseFilter('All', this)">All</button>
+        <button class="tab-btn" onclick="setCourseFilter('CA Final', this)">CA Final</button>
+        <button class="tab-btn" onclick="setCourseFilter('SPOM', this)">SPOM</button>
+        <button class="tab-btn" onclick="setCourseFilter('CS Exec', this)">CS Exec</button>
+        <button class="tab-btn" onclick="setCourseFilter('IGNOU', this)">IGNOU</button>
+      </div>
+
+      <div class="tabs" id="subjectTabs" style="margin-bottom:4px;"></div>
+
+      <div class="chart-wrap">
+        <svg id="lineChart" class="line-chart" viewBox="0 0 360 155"></svg>
+      </div>
+    </div>
+
+    <!-- Subject-Wise Breakdown Card -->
+    <div class="card">
+      <div class="card-title">
+        <span>Subject-Wise Breakdown</span>
+        <span style="font-size:0.68rem; color:var(--muted);">All-time total</span>
+      </div>
+      <div id="breakdownList"></div>
+    </div>
+
+    <!-- Mock Test Score Tracker -->
+    <div class="card">
+      <div class="card-title">
+        <span>Mock Test Score Tracker</span>
+                <button class="icon-btn" style="padding:4px 8px; font-size:0.68rem;" onclick="downloadCSV('myhub_mocks.csv', ['Date','Subject','Test','Scored','Total'], mocks.map(m=>[m.date,m.subject,m.name,m.scored,m.total]))">Export CSV</button>
+
+      </div>
+      <div class="form-grid">
+        <button type="button" class="picker-trigger" onclick="openMockPicker()">
+          <div>
+            <span class="sub-grp" id="mockGroupLbl">CA Final</span>
+            <span id="mockSubLbl">Paper 1: Financial Reporting (FR)</span>
+          </div>
+          <span class="picker-chevron">▼</span>
+        </button>
+        <input type="text" id="mName" class="field" placeholder="Test (e.g. MTP 1, Ch. Test)" style="grid-column: span 2;" />
+        <input type="number" id="mScored" class="field" placeholder="Marks Scored" min="0" />
+        <input type="number" id="mTotal" class="field" placeholder="Total Marks" value="100" min="1" />
+      </div>
+      <button class="btn" onclick="addMock()">+ Log Mock Score</button>
+
+      <div id="mockList" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Custom Dark Bottom Sheet Modal -->
+  <div id="sheetOverlay" class="sheet-overlay" onclick="if(event.target === this) closeMockPicker()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3>Select Mock Subject</h3>
+        <button class="sheet-close" onclick="closeMockPicker()">✕</button>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <a class="nav-item" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
+    <a class="nav-item" href="studies.html"><span class="ico">📚</span><span>Studies</span></a>
+    <a class="nav-item" href="revise.html"><span class="ico">🧠</span><span>Revise</span></a>
+    <a class="nav-item" href="coaching.html"><span class="ico">🎓</span><span>Coach</span></a>
+    <a class="nav-item" href="vault.html"><span class="ico">✍️</span><span>Vault</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    const MOCK_GROUPS = [
+      {
+        group: 'CA Final',
+        items: [
+          { short: 'FR', label: 'Paper 1: Financial Reporting (FR)' },
+          { short: 'AFM', label: 'Paper 2: Advanced Financial Mgmt (AFM)' },
+          { short: 'Audit', label: 'Paper 3: Advanced Auditing (Audit)' },
+          { short: 'DT', label: 'Paper 4: Direct Tax Laws (DT)' },
+          { short: 'IDT', label: 'Paper 5: Indirect Tax Laws (IDT)' },
+          { short: 'IBS', label: 'Paper 6: Integrated Business Solutions (IBS)' }
+        ]
+      },
+      {
+        group: 'SPOM',
+        items: [
+          { short: 'Set A', label: 'Set A: Corporate & Economic Laws' },
+          { short: 'Set B', label: 'Set B: Strategic Cost & Perf. Mgmt' },
+          { short: 'Set C', label: 'Set C: Valuation / Elective' },
+          { short: 'Set D', label: 'Set D: Elective' }
+        ]
+      },
+      {
+        group: 'CS Executive — Group 1',
+        items: [
+          { short: 'JIGL', label: 'Paper 1: JIGL' },
+          { short: 'CL&P', label: 'Paper 2: Company Law & Practice' },
+          { short: 'SBILL', label: 'Paper 3: SBILL' },
+          { short: 'CAFM', label: 'Paper 4: Corporate Accounting & FM' }
+        ]
+      },
+      {
+        group: 'CS Executive — Group 2',
+        items: [
+          { short: 'CMSL', label: 'Paper 5: Capital Market & Sec. Laws' },
+          { short: 'ECIPL', label: 'Paper 6: ECIPL' },
+          { short: 'TL&P', label: 'Paper 7: Tax Laws & Practice' }
+        ]
+      },
+      {
+        group: 'Graduation',
+        items: [
+          { short: 'IGNOU B.Com', label: 'IGNOU B.Com' }
+        ]
+      }
+    ];
+
+    let selectedMockSub = 'FR';
+    const focusLogs = getData('focus', []);
+    let mocks = getData('mocks', []);
+    let rangeDays = 7;
+    let courseFilter = 'All';
+    let subjectFilter = 'All';
+
+    function openMockPicker() {
+      const body = document.getElementById('sheetBody');
+      body.innerHTML = MOCK_GROUPS.map(g => `
+        <div class="grp-label">${g.group}</div>
+        ${g.items.map(it => `
+          <button type="button" class="opt-item ${it.short === selectedMockSub ? 'selected' : ''}"
+            onclick="pickMockSub('${g.group}', '${it.short}', '${it.label.replace(/'/g, "\\'")}')">
+            <span>${it.label}</span>
+            <span class="opt-dot"></span>
+          </button>
+        `).join('')}
+      `).join('');
+      document.getElementById('sheetOverlay').classList.add('open');
+    }
+
+    function closeMockPicker() {
+      document.getElementById('sheetOverlay').classList.remove('open');
+    }
+
+    function pickMockSub(grp, short, label) {
+      selectedMockSub = short;
+      document.getElementById('mockGroupLbl').textContent = grp;
+      document.getElementById('mockSubLbl').textContent = label;
+      closeMockPicker();
+    }
+
+    function setRange(days, el) {
+      rangeDays = days;
+      document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('totalRangeLbl').textContent = `Total (Last ${days} Days)`;
+      renderChart();
+    }
+
+    function setCourseFilter(course, el) {
+      courseFilter = course;
+      subjectFilter = 'All';
+      document.querySelectorAll('#courseTabs .tab-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      renderSubjectPills();
+      renderChart();
+    }
+
+    function setSubjectFilter(sub, el) {
+      subjectFilter = sub;
+      document.querySelectorAll('#subjectTabs .tab-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      renderChart();
+    }
+
+    function matchesCourse(logSubject) {
+      if (courseFilter === 'All') return true;
+      return (logSubject || '').toLowerCase().includes(courseFilter.toLowerCase());
+    }
+
+    function renderSubjectPills() {
+      const unique = [...new Set(
+        focusLogs.filter(l => matchesCourse(l.subject)).map(l => l.subject)
+      )];
+      const wrap = document.getElementById('subjectTabs');
+      if (!unique.length) {
+        wrap.innerHTML = '';
+        return;
+      }
+      wrap.innerHTML = `
+        <button class="tab-btn ${subjectFilter === 'All' ? 'active' : ''}" onclick="setSubjectFilter('All', this)">All Subjects</button>
+        ${unique.map(s => `
+          <button class="tab-btn ${subjectFilter === s ? 'active' : ''}" onclick="setSubjectFilter('${s.replace(/'/g, "\\'")}', this)">${s.replace(/^(CA Final — |SPOM — |CS Exec — )/, '')}</button>
+        `).join('')}
+      `;
+    }
+
+    function getDateList(days) {
+      const arr = [];
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      for (let i = days - 1; i >= 0; i--) {
+        const cur = new Date(d);
+        cur.setDate(d.getDate() - i);
+        const iso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+        const label = `${cur.getDate()}/${cur.getMonth() + 1}`;
+        arr.push({ iso, label });
+      }
+      return arr;
+    }
+
+    function renderChart() {
+      const filterText = subjectFilter !== 'All' ? subjectFilter : courseFilter;
+      document.getElementById('activeFilterLbl').textContent = filterText;
+
+      const days = getDateList(rangeDays);
+      const minsByDate = {};
+      days.forEach(d => { minsByDate[d.iso] = 0; });
+
+      focusLogs.forEach(l => {
+        if (!matchesCourse(l.subject)) return;
+        if (subjectFilter !== 'All' && l.subject !== subjectFilter) return;
+        if (minsByDate[l.date] !== undefined) {
+          minsByDate[l.date] += (l.minutes || 0);
+        }
+      });
+
+      const hrsArr = days.map(d => +(minsByDate[d.iso] / 60).toFixed(2));
+      const totalHrs = hrsArr.reduce((a, b) => a + b, 0);
+      const avgHrs = totalHrs / rangeDays;
+
+      document.getElementById('totalRangeHrs').textContent = `${totalHrs.toFixed(1)}h`;
+      document.getElementById('avgRangeHrs').textContent = `${avgHrs.toFixed(1)}h`;
+
+      const svg = document.getElementById('lineChart');
+      const W = 360, H = 155;
+      const padL = 28, padR = 12, padT = 16, padB = 24;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const maxVal = Math.max(2, ...hrsArr) * 1.15;
+
+      const pts = hrsArr.map((v, i) => {
+        const x = padL + (days.length > 1 ? (i / (days.length - 1)) * plotW : plotW / 2);
+        const y = padT + plotH - (v / maxVal) * plotH;
+        return { x, y, v, label: days[i].label };
+      });
+
+      const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+      const grid = [0, 0.5, 1].map(f => {
+        const y = padT + plotH - f * plotH;
+        const val = (f * maxVal).toFixed(1);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3 3" />
+          <text x="${padL - 5}" y="${y + 3}" fill="#64748b" font-size="8" text-anchor="end">${val}h</text>
+        `;
+      }).join('');
+
+      const step = rangeDays <= 7 ? 1 : (rangeDays <= 14 ? 2 : 5);
+      const xLabels = pts.filter((_, i) => i % step === 0 || i === pts.length - 1)
+        .map(p => `<text x="${p.x}" y="${H - 6}" fill="#64748b" font-size="8" text-anchor="middle">${p.label}</text>`).join('');
+
+      const dots = rangeDays <= 14
+        ? pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="3.2" fill="var(--accent)" stroke="#0f172a" stroke-width="1.5" />`).join('')
+        : '';
+
+      svg.innerHTML = `
+        ${grid}
+        <path d="${areaPath}" fill="var(--accent-glow)" />
+        <path d="${linePath}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+        ${dots}
+        ${xLabels}
+      `;
+    }
+
+    function renderBreakdown() {
+      const wrap = document.getElementById('breakdownList');
+      const totals = {};
+      focusLogs.forEach(l => {
+        const key = l.subject || 'Other';
+        totals[key] = (totals[key] || 0) + (l.minutes || 0);
+      });
+      const rows = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+      if (!rows.length) {
+        wrap.innerHTML = '<div class="empty">Log focus sessions to see your subject breakdown.</div>';
+        return;
+      }
+      const maxMins = rows[0][1] || 1;
+      wrap.innerHTML = rows.map(([sub, mins]) => {
+        const pct = Math.round((mins / maxMins) * 100);
+        const hrs = (mins / 60).toFixed(1);
+        return `
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>${sub}</span>
+              <strong class="stat-accent">${hrs}h</strong>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct}%;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addMock() {
+      const name = document.getElementById('mName').value.trim() || 'Mock Test';
+      const scored = parseFloat(document.getElementById('mScored').value);
+      const total = parseFloat(document.getElementById('mTotal').value) || 100;
+      if (isNaN(scored)) return alert('Enter Marks Scored.');
+      mocks.unshift({
+        id: Date.now(),
+        date: getTodayISO(),
+        subject: selectedMockSub,
+        name,
+        scored,
+        total
+      });
+      setData('mocks', mocks);
+      document.getElementById('mName').value = '';
+      document.getElementById('mScored').value = '';
+      renderMocks();
+    }
+
+    function deleteMock(id) {
+      if (!confirm('Remove this mock score?')) return;
+      mocks = mocks.filter(m => m.id !== id);
+      setData('mocks', mocks);
+      renderMocks();
+    }
+
+    function renderMocks() {
+      const list = document.getElementById('mockList');
+      if (!mocks.length) {
+        list.innerHTML = '<div class="empty">No mock scores logged yet.</div>';
+        return;
+      }
+      list.innerHTML = mocks.map(m => {
+        const pct = Math.round((m.scored / m.total) * 100);
+        const cls = pct >= 60 ? 's-ex' : (pct >= 40 ? 's-pass' : 's-low');
+        return `
+          <div class="mock-row">
+            <div>
+              <strong>${m.subject} — ${m.name}</strong>
+              <div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">${m.date} • ${m.scored}/${m.total}</div>
+            </div>
+            <div>
+              <span class="score-pill ${cls}">${pct}%</span>
+              <button class="del-btn" onclick="deleteMock(${m.id})">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    renderSubjectPills();
+    renderChart();
+    renderBreakdown();
+    renderMocks();
+  </script>
+</body>
+</html>

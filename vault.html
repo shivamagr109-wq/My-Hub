@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Writing Vault — MyHub</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-bottom: 10px;
+      padding-bottom: 2px;
+    }
+    .tab-btn {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .field, textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.65);
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+    textarea { min-height: 115px; resize: vertical; line-height: 1.5; }
+    .picker-trigger {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.65);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+    }
+    .picker-trigger:active { border-color: var(--accent); }
+    .picker-trigger .sub-grp {
+      display: block;
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--purple);
+      margin-bottom: 1px;
+    }
+    .picker-chevron { color: var(--muted); font-size: 0.8rem; margin-left: 6px; }
+    .sheet-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+    .sheet-overlay.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 22px 22px 0 0;
+      padding: 14px 16px 26px;
+      animation: slideUp 0.2s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+      margin: 0 auto 12px;
+    }
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .sheet-head h3 { font-size: 1rem; font-weight: 700; }
+    .sheet-close {
+      background: rgba(148, 163, 184, 0.14);
+      border: none;
+      color: var(--text);
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .opt-item {
+      width: 100%;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 6px;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+    }
+    .opt-item.selected {
+      background: rgba(167, 139, 250, 0.16);
+      border-color: var(--purple);
+      color: #f8fafc;
+      font-weight: 700;
+    }
+    .opt-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid var(--muted);
+      flex-shrink: 0;
+    }
+    .opt-item.selected .opt-dot {
+      border-color: var(--purple);
+      background: var(--purple);
+      box-shadow: inset 0 0 0 3px #0f172a;
+    }
+    .meta-bar {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin: 4px 2px 10px;
+    }
+    .draft-card {
+      background: rgba(2, 6, 23, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .draft-card.pinned {
+      border-color: var(--amber);
+      background: rgba(251, 191, 36, 0.06);
+    }
+    .d-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .d-title { font-size: 0.92rem; font-weight: 700; }
+    .d-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      background: rgba(167, 139, 250, 0.18);
+      color: var(--purple);
+      margin-right: 4px;
+    }
+    .d-body {
+      font-size: 0.84rem;
+      color: var(--text);
+      white-space: pre-wrap;
+      line-height: 1.5;
+      margin: 8px 0;
+    }
+    .d-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      gap: 6px;
+    }
+    .act-group { display: flex; gap: 6px; }
+    .sm-btn {
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .sm-btn.copy {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .sm-btn.pin-on {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .del-btn {
+      background: none;
+      border: none;
+      color: var(--rose);
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      padding: 14px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <h1>Writing Vault</h1>
+        <p>Poetry • Captions • ICAI Articles</p>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="icon-btn" onclick="window.print()">🖨️ Print</button>
+        <a href="index.html" class="icon-btn" style="text-decoration:none;">← Home</a>
+      </div>
+    </div>
+
+    <!-- New / Edit Draft -->
+    <div class="card">
+      <div class="card-title">
+        <span id="formHeading">New Draft</span>
+        <span id="cancelEditBtn" style="display:none; cursor:pointer; color:var(--rose); font-size:0.72rem;" onclick="cancelEdit()">Cancel Edit</span>
+      </div>
+      <div class="form-grid">
+        <input type="text" id="vTitle" class="field" placeholder="Title" />
+        <button type="button" class="picker-trigger" onclick="openPicker()">
+          <div>
+            <span class="sub-grp">Category</span>
+            <span id="pickedTag">Hindi / Urdu Poetry</span>
+          </div>
+          <span class="picker-chevron">▼</span>
+        </button>
+        <textarea id="vBody" placeholder="Write your lines, caption, or outline here..." style="grid-column: span 2;" oninput="updateCounts()"></textarea>
+      </div>
+      <div class="meta-bar">
+        <span id="wordCount">0 words</span>
+        <span id="lineCount">0 lines</span>
+      </div>
+      <button class="btn" id="saveBtn" onclick="saveDraft()">+ Save to Vault</button>
+    </div>
+
+    <!-- Filter Tabs & Search -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="setFilter('All', this)">All</button>
+      <button class="tab-btn" onclick="setFilter('Poetry', this)">Poetry</button>
+      <button class="tab-btn" onclick="setFilter('Caption', this)">Captions</button>
+      <button class="tab-btn" onclick="setFilter('ICAI Article', this)">ICAI Articles</button>
+      <button class="tab-btn" onclick="setFilter('Idea', this)">Ideas</button>
+    </div>
+    <input type="text" id="vaultSearch" class="search-input" placeholder="Search title or lines..." oninput="render()" />
+
+    <!-- Saved Drafts -->
+    <div class="card">
+      <div class="card-title">
+        <span>Saved Drafts</span>
+        <span id="draftTotal" class="stat-purple">0</span>
+      </div>
+      <div id="draftList"></div>
+    </div>
+  </div>
+
+  <!-- Custom Bottom Sheet Modal -->
+  <div id="sheetOverlay" class="sheet-overlay" onclick="if(event.target === this) closePicker()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3>Select Category</h3>
+        <button class="sheet-close" onclick="closePicker()">✕</button>
+      </div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <a class="nav-item" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
+    <a class="nav-item" href="studies.html"><span class="ico">📚</span><span>Studies</span></a>
+    <a class="nav-item" href="revise.html"><span class="ico">🧠</span><span>Revise</span></a>
+    <a class="nav-item" href="coaching.html"><span class="ico">🎓</span><span>Coach</span></a>
+    <a class="nav-item active" href="vault.html"><span class="ico">✍️</span><span>Vault</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    const TAG_OPTIONS = [
+      { value: 'Poetry', label: 'Hindi / Urdu Poetry' },
+      { value: 'Caption', label: 'Reel / Story Caption' },
+      { value: 'ICAI Article', label: 'ICAI Article' },
+      { value: 'Idea', label: 'Idea / Note' }
+    ];
+
+    let selectedTag = 'Poetry';
+    let drafts = getData('vault', []);
+    let filterTag = 'All';
+    let editingId = null;
+
+    function openPicker() {
+      document.getElementById('sheetBody').innerHTML = TAG_OPTIONS.map(opt => `
+        <button type="button" class="opt-item ${opt.value === selectedTag ? 'selected' : ''}"
+          onclick="pickTag('${opt.value}', '${opt.label}')">
+          <span>${opt.label}</span>
+          <span class="opt-dot"></span>
+        </button>
+      `).join('');
+      document.getElementById('sheetOverlay').classList.add('open');
+    }
+
+    function closePicker() {
+      document.getElementById('sheetOverlay').classList.remove('open');
+    }
+
+    function pickTag(val, label) {
+      selectedTag = val;
+      document.getElementById('pickedTag').textContent = label;
+      closePicker();
+    }
+
+    function updateCounts() {
+      const text = document.getElementById('vBody').value.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      const lines = text ? text.split('\n').length : 0;
+      document.getElementById('wordCount').textContent = `${words} words`;
+      document.getElementById('lineCount').textContent = `${lines} lines`;
+      if (!editingId) {
+  localStorage.setItem('myhub_vault_draft', JSON.stringify({
+    title: document.getElementById('vTitle').value,
+    body: document.getElementById('vBody').value
+  }));
+}
+
+    }
+
+    function setFilter(tag, el) {
+      filterTag = tag;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      render();
+    }
+
+    function saveDraft() {
+      const title = document.getElementById('vTitle').value.trim() || 'Untitled';
+      const body = document.getElementById('vBody').value.trim();
+      localStorage.removeItem('myhub_vault_draft');
+      
+      if (!body) return alert('Write something before saving.');
+
+      if (editingId) {
+        const d = drafts.find(x => x.id === editingId);
+        if (d) {
+          d.title = title;
+          d.tag = selectedTag;
+          d.body = body;
+          d.date = getTodayISO();
+        }
+        cancelEdit();
+      } else {
+        drafts.unshift({
+          id: Date.now(),
+          title,
+          tag: selectedTag,
+          body,
+          pinned: false,
+          date: getTodayISO()
+        });
+        document.getElementById('vTitle').value = '';
+        document.getElementById('vBody').value = '';
+        updateCounts();
+      }
+
+      setData('vault', drafts);
+      render();
+    }
+
+    function editDraft(id) {
+      const d = drafts.find(x => x.id === id);
+      if (!d) return;
+      editingId = id;
+      document.getElementById('vTitle').value = d.title;
+      document.getElementById('vBody').value = d.body;
+      const found = TAG_OPTIONS.find(o => o.value === d.tag) || TAG_OPTIONS[0];
+      selectedTag = found.value;
+      document.getElementById('pickedTag').textContent = found.label;
+      document.getElementById('formHeading').textContent = 'Edit Draft';
+      document.getElementById('saveBtn').textContent = 'Save Changes';
+      document.getElementById('cancelEditBtn').style.display = 'inline';
+      updateCounts();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      document.getElementById('vTitle').value = '';
+      document.getElementById('vBody').value = '';
+      document.getElementById('formHeading').textContent = 'New Draft';
+      document.getElementById('saveBtn').textContent = '+ Save to Vault';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+      updateCounts();
+    }
+
+    function togglePin(id) {
+      const d = drafts.find(x => x.id === id);
+      if (!d) return;
+      d.pinned = !d.pinned;
+      setData('vault', drafts);
+      render();
+    }
+
+    function copyDraft(id) {
+      const d = drafts.find(x => x.id === id);
+      if (!d) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(d.body).then(() => alert('Copied to clipboard!'));
+      } else {
+        prompt('Copy text:', d.body);
+      }
+    }
+
+    function deleteDraft(id) {
+      if (!confirm('Delete this draft?')) return;
+      drafts = drafts.filter(d => d.id !== id);
+      setData('vault', drafts);
+      render();
+    }
+
+    function render() {
+      const q = (document.getElementById('vaultSearch').value || '').trim().toLowerCase();
+      const filtered = drafts
+        .filter(d => {
+          const matchTab = filterTag === 'All' || d.tag === filterTag;
+          const matchQ = !q || d.title.toLowerCase().includes(q) || d.body.toLowerCase().includes(q);
+          return matchTab && matchQ;
+        })
+        .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+
+      document.getElementById('draftTotal').textContent = `${filtered.length} draft(s)`;
+      const list = document.getElementById('draftList');
+      if (!filtered.length) {
+        list.innerHTML = '<div class="empty">No drafts saved here yet.</div>';
+        return;
+      }
+      list.innerHTML = filtered.map(d => `
+        <div class="draft-card ${d.pinned ? 'pinned' : ''}">
+          <div class="d-head">
+            <div class="d-title">
+              <span class="d-badge">${d.tag}</span>
+              ${d.pinned ? '📌 ' : ''}${d.title}
+            </div>
+            <button class="del-btn" onclick="deleteDraft(${d.id})">✕</button>
+          </div>
+          <div class="d-body">${d.body}</div>
+          <div class="d-actions">
+            <span style="font-size:0.7rem; color:var(--muted);">${d.date}</span>
+            <div class="act-group">
+              <button class="sm-btn ${d.pinned ? 'pin-on' : ''}" onclick="togglePin(${d.id})">${d.pinned ? 'Unpin' : 'Pin'}</button>
+              <button class="sm-btn" onclick="editDraft(${d.id})">Edit</button>
+              <button class="sm-btn copy" onclick="copyDraft(${d.id})">Copy</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+const savedDraft = localStorage.getItem('myhub_vault_draft');
+if (savedDraft) {
+  try {
+    const d = JSON.parse(savedDraft);
+    if (d.title) document.getElementById('vTitle').value = d.title;
+    if (d.body) document.getElementById('vBody').value = d.body;
+    updateCounts();
+  } catch {}
+}
+
+    render();
+  </script>
+</body>
+</html>

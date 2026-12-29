@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studies — MyHub</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-bottom: 10px;
+      padding-bottom: 2px;
+    }
+    .tab-btn {
+      background: var(--input-bg, rgba(2, 6, 23, 0.55));
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .field, textarea.field {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg, rgba(2, 6, 23, 0.65));
+      color: var(--text);
+      font-size: 0.86rem;
+      margin-bottom: 10px;
+      outline: none;
+    }
+    .picker-trigger {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg, rgba(2, 6, 23, 0.65));
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+      margin-bottom: 10px;
+    }
+    .picker-trigger .sub-grp {
+      display: block;
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .picker-chevron { color: var(--muted); font-size: 0.82rem; margin-left: 8px; }
+
+    .progress-bg {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-alt, rgba(2, 6, 23, 0.7));
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      transition: width 0.3s ease;
+    }
+
+    /* Subject Accordions */
+    .acc-group {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      background: var(--card);
+    }
+    .acc-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      cursor: pointer;
+      user-select: none;
+      background: var(--surface-alt, rgba(2, 6, 23, 0.45));
+    }
+    .acc-title { font-size: 0.9rem; font-weight: 700; }
+    .acc-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .acc-caret { font-size: 0.75rem; color: var(--muted); transition: transform 0.2s ease; }
+    .acc-group.open .acc-caret { transform: rotate(180deg); }
+    .acc-body { display: none; border-top: 1px solid var(--border); }
+    .acc-group.open .acc-body { display: block; }
+
+    /* Compact Chapter Row (Anti-Mis-Tap) */
+    .ch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .ch-row:last-child { border-bottom: none; }
+    .ch-row:active { background: var(--accent-glow); }
+    .ch-row-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+    .status-dot.ip { background: var(--amber); }
+    .status-dot.done { background: var(--green); }
+    .ch-row-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ch-row-note {
+      font-size: 0.7rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+    .ch-row-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .hrs-pill {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--accent-glow);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.68rem;
+    }
+
+    /* Bottom Sheet Modal */
+    .sheet-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 120;
+    }
+    .sheet-overlay.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 82vh;
+      background: var(--surface-solid, #0f172a);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 22px 22px 0 0;
+      padding: 14px 16px 26px;
+      display: flex;
+      flex-direction: column;
+      animation: slideUp 0.2s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+      margin: 0 auto 12px;
+    }
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .sheet-head h3 { font-size: 1rem; font-weight: 700; line-height: 1.3; }
+    .sheet-close {
+      background: rgba(148, 163, 184, 0.14);
+      border: none;
+      color: var(--text);
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .sheet-body { overflow-y: auto; padding-right: 2px; }
+    .grp-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 12px 0 6px 4px;
+    }
+    .opt-item {
+      width: 100%;
+      background: var(--surface-alt, rgba(30, 41, 59, 0.55));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 6px;
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+    }
+    .opt-item.selected {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .opt-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid var(--muted);
+      flex-shrink: 0;
+      margin-left: 10px;
+    }
+    .opt-item.selected .opt-dot {
+      border-color: var(--accent);
+      background: var(--accent);
+      box-shadow: inset 0 0 0 3px var(--surface-solid, #0f172a);
+    }
+
+    /* 3-State Stage Buttons inside Chapter Sheet */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .stage-btn {
+      padding: 11px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt, rgba(15, 23, 42, 0.6));
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .stage-btn .st-lbl { font-size: 0.68rem; font-weight: 600; }
+    .stage-btn.ip {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+    .stage-btn.done {
+      background: rgba(52, 211, 153, 0.18);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .course-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    .b-ca { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
+    .b-spom { background: rgba(52, 211, 153, 0.16); color: var(--green); }
+    .b-cs { background: rgba(167, 139, 250, 0.18); color: var(--purple); }
+    .b-ignou { background: rgba(251, 191, 36, 0.16); color: var(--amber); }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      padding: 16px 0;
+    }
+    .sheet-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn-danger {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      background: rgba(251, 113, 133, 0.12);
+      color: var(--rose);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <h1>Studies</h1>
+        <p>CA Final • SPOM • CS Exec • IGNOU</p>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="icon-btn" onclick="openGlobalSearch()" title="Global Search">🔎</button>
+        <button class="icon-btn" id="modeToggle" onclick="toggleColorMode()" title="Light / Dark mode">🌙</button>
+        <button class="icon-btn" onclick="openImportSheet()" title="Bulk CSV Import">⬆ CSV</button>
+      </div>
+    </div>
+
+    <!-- Overall Progress -->
+    <div class="card">
+      <div class="card-title">
+        <span>Syllabus Progress</span>
+        <span id="progPct" class="stat-green">0%</span>
+      </div>
+      <div class="progress-bg">
+        <div id="progFill" class="progress-fill"></div>
+      </div>
+      <div id="progMeta" style="font-size:0.75rem; color:var(--muted); margin-top:6px;">0 chapters tracked</div>
+    </div>
+
+    <!-- Add Single Chapter (Collapsible for low clutter) -->
+    <div class="card">
+      <details>
+        <summary style="cursor:pointer; font-size:0.8rem; font-weight:700; color:var(--accent); list-style:none;">
+          + Add Single Chapter Manually ▾
+        </summary>
+        <div style="margin-top:12px;">
+          <button type="button" class="picker-trigger" onclick="openSubjectPicker()">
+            <div>
+              <span class="sub-grp" id="pickedCourse">CA Final</span>
+              <span id="pickedSubject">FR — Financial Reporting</span>
+            </div>
+            <span class="picker-chevron">▼</span>
+          </button>
+          <input type="text" id="chapterInput" class="field" placeholder="Chapter / Topic name (e.g. Ind AS 115)" />
+          <button class="btn" onclick="addChapter()">+ Add Chapter</button>
+        </div>
+      </details>
+    </div>
+
+    <!-- Filter Tabs & Search -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="setFilter('All', this)">All</button>
+      <button class="tab-btn" onclick="setFilter('CA Final', this)">CA Final</button>
+      <button class="tab-btn" onclick="setFilter('SPOM', this)">SPOM</button>
+      <button class="tab-btn" onclick="setFilter('CS Exec', this)">CS Exec</button>
+      <button class="tab-btn" onclick="setFilter('IGNOU', this)">IGNOU</button>
+    </div>
+    <input type="text" id="searchInput" class="search-input" placeholder="Search subject, chapter, or note..." oninput="render()" />
+
+    <!-- Grouped Subject Accordions -->
+    <div id="accordionList"></div>
+  </div>
+
+  <!-- Subject Picker Bottom Sheet -->
+  <div id="subjectOverlay" class="sheet-overlay" onclick="if(event.target === this) closeSheet('subjectOverlay')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3>Select Subject</h3>
+        <button class="sheet-close" onclick="closeSheet('subjectOverlay')">✕</button>
+      </div>
+      <div class="sheet-body" id="subjectSheetBody"></div>
+    </div>
+  </div>
+
+  <!-- Chapter Detail Bottom Sheet (Anti-Mis-Tap Control) -->
+  <div id="chapterOverlay" class="sheet-overlay" onclick="if(event.target === this) closeSheet('chapterOverlay')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div>
+          <span id="chSheetBadge" class="course-badge b-ca">CA Final</span>
+          <h3 id="chSheetTitle" style="margin-top:4px;">Chapter</h3>
+        </div>
+        <button class="sheet-close" onclick="closeSheet('chapterOverlay')">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div style="font-size:0.76rem; color:var(--muted); margin-bottom:4px;">
+          Last touched: <span id="chSheetTouched">Not started</span> • Total logged: <strong id="chSheetHours" class="stat-accent">0.0h</strong>
+        </div>
+        <div style="font-size:0.7rem; color:var(--muted); margin-bottom:6px;">Tap any stage to cycle: Not Started → In Progress → Done</div>
+
+        <div class="stage-grid" id="chStageGrid"></div>
+
+        <div class="grp-label" style="margin-left:0;">Progress Note (Multi-day tracker)</div>
+        <input type="text" id="chNoteInput" class="field" placeholder="e.g. Day 2 — Qs 1 to 12 done" onchange="saveChapterNote()" />
+
+        <button class="btn" onclick="jumpToTimer()">⏱ Start Timer for this Chapter</button>
+        <div class="sheet-actions">
+          <button class="btn-ghost" onclick="saveChapterNote(true)">Save Note</button>
+          <button class="btn-danger" onclick="deleteActiveChapter()">Delete Chapter</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk CSV Import / Course Clear Sheet -->
+  <div id="importOverlay" class="sheet-overlay" onclick="if(event.target === this) closeSheet('importOverlay')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3>Bulk Syllabus Import</h3>
+        <button class="sheet-close" onclick="closeSheet('importOverlay')">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p style="font-size:0.78rem; color:var(--muted); line-height:1.45; margin-bottom:10px;">
+          Import a <strong>.csv</strong> file with 3 columns: <strong>Course, Subject, Chapter</strong>. Duplicates are skipped automatically.
+        </p>
+        <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" onchange="handleCSVFile(this)" />
+        <button class="btn" onclick="document.getElementById('csvFileInput').click()">📂 Choose Master .csv File</button>
+
+        <div class="grp-label" style="margin-left:0; margin-top:16px;">Or Paste CSV Lines Directly</div>
+        <textarea id="csvPasteBox" class="field" style="min-height:90px; font-size:0.76rem;" placeholder="CA Final,FR,Ind AS 115 — Revenue from Contracts&#10;CA Final,Audit,SA 200 — Overall Objectives"></textarea>
+        <button class="btn-ghost" style="width:100%;" onclick="handleCSVPaste()">Import Pasted Lines</button>
+
+        <div class="grp-label" style="margin-left:0; margin-top:16px;">Clear Course (Temporary Reset)</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-danger" style="flex:1;" onclick="bulkDeleteCourse('CA Final')">CA Final</button>
+          <button class="btn-danger" style="flex:1;" onclick="bulkDeleteCourse('SPOM')">SPOM</button>
+          <button class="btn-danger" style="flex:1;" onclick="bulkDeleteCourse('CS Exec')">CS Exec</button>
+          <button class="btn-danger" style="flex:1;" onclick="bulkDeleteCourse('IGNOU')">IGNOU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a class="nav-item" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
+    <a class="nav-item active" href="studies.html"><span class="ico">📚</span><span>Studies</span></a>
+    <a class="nav-item" href="revise.html"><span class="ico">🧠</span><span>Revise</span></a>
+    <a class="nav-item" href="coaching.html"><span class="ico">🎓</span><span>Coach</span></a>
+    <a class="nav-item" href="vault.html"><span class="ico">✍️</span><span>Vault</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    const STUDY_GROUPS = [
+      {
+        course: 'CA Final',
+        group: 'CA Final (Group 1 & 2)',
+        items: [
+          { short: 'FR', label: 'FR — Financial Reporting' },
+          { short: 'AFM', label: 'AFM — Advanced Financial Mgmt' },
+          { short: 'Audit', label: 'Audit — Advanced Auditing' },
+          { short: 'DT', label: 'DT — Direct Tax Laws' },
+          { short: 'IDT', label: 'IDT — Indirect Tax Laws' },
+          { short: 'IBS', label: 'IBS — Integrated Business Solutions' }
+        ]
+      },
+      {
+        course: 'SPOM',
+        group: 'SPOM',
+        items: [
+          { short: 'Set A', label: 'Set A — Corporate & Economic Laws' },
+          { short: 'Set B', label: 'Set B — Strategic Cost Mgmt' },
+          { short: 'Set C', label: 'Set C — Valuation / Elective' },
+          { short: 'Set D', label: 'Set D — Elective' }
+        ]
+      },
+      {
+        course: 'CS Exec',
+        group: 'CS Executive — Group 1',
+        items: [
+          { short: 'JIGL', label: 'Paper 1: JIGL' },
+          { short: 'CL&P', label: 'Paper 2: Company Law & Practice' },
+          { short: 'SBILL', label: 'Paper 3: SBILL' },
+          { short: 'CAFM', label: 'Paper 4: Corporate Accounting & FM' }
+        ]
+      },
+      {
+        course: 'CS Exec',
+        group: 'CS Executive — Group 2',
+        items: [
+          { short: 'CMSL', label: 'Paper 5: Capital Market & Sec. Laws' },
+          { short: 'ECIPL', label: 'Paper 6: ECIPL' },
+          { short: 'TL&P', label: 'Paper 7: Tax Laws & Practice' }
+        ]
+      },
+      {
+        course: 'IGNOU',
+        group: 'Graduation',
+        items: [{ short: 'B.Com', label: 'IGNOU B.Com' }]
+      }
+    ];
+
+    const STAGES = [
+      { key: 'r1', label: '1st Read' },
+      { key: 'rev1', label: 'Rev 1' },
+      { key: 'rev2', label: 'Rev 2' },
+      { key: 'mock', label: 'Mock' }
+    ];
+
+    let selectedCourse = 'CA Final';
+    let selectedShort = 'FR';
+    let chapters = getData('studies', []);
+    let focusLogs = getData('focus', []);
+    let currentFilter = 'All';
+    let activeChapterId = null;
+    const openGroups = new Set();
+
+    // Normalize legacy boolean stages (false -> 0, true -> 2)
+    function stageVal(v) {
+      if (v === true || v === 2) return 2;
+      if (v === 1) return 1;
+      return 0;
+    }
+    function stageLabel(val) {
+      if (val === 2) return 'Done';
+      if (val === 1) return 'In Progress';
+      return 'Not Started';
+    }
+    function chapterHours(id) {
+      const mins = focusLogs
+        .filter(f => String(f.chapterId) === String(id))
+        .reduce((s, f) => s + (f.minutes || 0), 0);
+      return mins / 60;
+    }
+    function badgeClass(course) {
+      if (course === 'SPOM') return 'b-spom';
+      if (course === 'CS Exec') return 'b-cs';
+      if (course === 'IGNOU') return 'b-ignou';
+      return 'b-ca';
+    }
+    function daysAgoText(iso) {
+      if (!iso) return 'Not started';
+      const d = Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
+      if (d === 0) return '<span style="color:var(--green);">Today</span>';
+      if (d >= 14) return `<span style="color:var(--rose); font-weight:700;">${d}d • OVERDUE</span>`;
+      if (d >= 7) return `<span style="color:var(--amber); font-weight:700;">${d}d • Due</span>`;
+      return `${d}d ago`;
+    }
+
+    function openSheet(id) { document.getElementById(id).classList.add('open'); }
+    function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
+
+    function openSubjectPicker() {
+      const body = document.getElementById('subjectSheetBody');
+      body.innerHTML = STUDY_GROUPS.map(g => `
+        <div class="grp-label">${g.group}</div>
+        ${g.items.map(it => `
+          <button type="button" class="opt-item ${(g.course === selectedCourse && it.short === selectedShort) ? 'selected' : ''}"
+            onclick="pickSubject('${g.course}', '${it.short}', '${it.label.replace(/'/g, "\\'")}')">
+            <span>${it.label}</span>
+            <span class="opt-dot"></span>
+          </button>
+        `).join('')}
+      `).join('');
+      openSheet('subjectOverlay');
+    }
+
+    function pickSubject(course, short, label) {
+      selectedCourse = course;
+      selectedShort = short;
+      document.getElementById('pickedCourse').textContent = course;
+      document.getElementById('pickedSubject').textContent = label;
+      closeSheet('subjectOverlay');
+    }
+
+    function openImportSheet() { openSheet('importOverlay'); }
+
+    function setFilter(filter, el) {
+      currentFilter = filter;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      render();
+    }
+
+    function addChapter() {
+      const chapter = document.getElementById('chapterInput').value.trim();
+      if (!chapter) return alert('Please enter a Chapter / Topic name.');
+      chapters.unshift({
+        id: Date.now(),
+        course: selectedCourse,
+        subject: selectedShort,
+        chapter,
+        r1: 0, rev1: 0, rev2: 0, mock: 0,
+        note: '',
+        lastTouched: null
+      });
+      setData('studies', chapters);
+      document.getElementById('chapterInput').value = '';
+      openGroups.add(`${selectedCourse}|${selectedShort}`);
+      render();
+    }
+
+    function openChapterSheet(id) {
+      const c = chapters.find(x => x.id === id);
+      if (!c) return;
+      activeChapterId = id;
+      const badge = document.getElementById('chSheetBadge');
+      badge.className = `course-badge ${badgeClass(c.course)}`;
+      badge.textContent = `${c.course} • ${c.subject}`;
+      document.getElementById('chSheetTitle').textContent = c.chapter;
+      document.getElementById('chSheetTouched').innerHTML = daysAgoText(c.lastTouched);
+      document.getElementById('chSheetHours').textContent = `${chapterHours(c.id).toFixed(1)}h`;
+      document.getElementById('chNoteInput').value = c.note || '';
+      renderChapterStages(c);
+      openSheet('chapterOverlay');
+    }
+
+    function renderChapterStages(c) {
+      document.getElementById('chStageGrid').innerHTML = STAGES.map(st => {
+        const val = stageVal(c[st.key]);
+        const cls = val === 2 ? 'done' : (val === 1 ? 'ip' : '');
+        return `
+          <button type="button" class="stage-btn ${cls}" onclick="cycleStage('${st.key}')">
+            <span>${st.label}</span>
+            <span class="st-lbl">${stageLabel(val)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function cycleStage(stageKey) {
+      const c = chapters.find(x => x.id === activeChapterId);
+      if (!c) return;
+      const next = (stageVal(c[stageKey]) + 1) % 3;
+      c[stageKey] = next;
+      c.lastTouched = new Date().toISOString();
+      setData('studies', chapters);
+      document.getElementById('chSheetTouched').innerHTML = daysAgoText(c.lastTouched);
+      renderChapterStages(c);
+      render();
+    }
+
+    function saveChapterNote(showToast) {
+      const c = chapters.find(x => x.id === activeChapterId);
+      if (!c) return;
+      c.note = document.getElementById('chNoteInput').value.trim();
+      c.lastTouched = new Date().toISOString();
+      setData('studies', chapters);
+      document.getElementById('chSheetTouched').innerHTML = daysAgoText(c.lastTouched);
+      render();
+      if (showToast) alert('Note saved!');
+    }
+
+    function jumpToTimer() {
+      if (!activeChapterId) return;
+      location.href = `focus.html?chapterId=${encodeURIComponent(activeChapterId)}`;
+    }
+
+    function deleteActiveChapter() {
+      if (!confirm('Remove this chapter permanently?')) return;
+      chapters = chapters.filter(c => c.id !== activeChapterId);
+      setData('studies', chapters);
+      activeChapterId = null;
+      closeSheet('chapterOverlay');
+      render();
+    }
+
+    function toggleGroup(key) {
+      if (openGroups.has(key)) openGroups.delete(key);
+      else openGroups.add(key);
+      render();
+    }
+
+    /* ---------- CSV Parser & Bulk Import ---------- */
+    function parseCSVLine(line) {
+      const out = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') inQ = !inQ;
+        else if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function importCSVText(text) {
+      const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return alert('No rows found.');
+      const seen = new Set(chapters.map(c => `${(c.course||'').toLowerCase()}|${(c.subject||'').toLowerCase()}|${(c.chapter||'').toLowerCase()}`));
+      let added = 0, skipped = 0;
+      const now = Date.now();
+
+      lines.forEach((line, idx) => {
+        const cols = parseCSVLine(line);
+        if (cols.length < 3) return;
+        const [course, subject, ...rest] = cols;
+        const chapter = rest.join(', ').trim();
+        if (course.toLowerCase() === 'course' && subject.toLowerCase() === 'subject') return; // skip header
+        if (!course || !subject || !chapter) return;
+        const sig = `${course.toLowerCase()}|${subject.toLowerCase()}|${chapter.toLowerCase()}`;
+        if (seen.has(sig)) { skipped++; return; }
+        seen.add(sig);
+        chapters.push({
+          id: now + idx,
+          course, subject, chapter,
+          r1: 0, rev1: 0, rev2: 0, mock: 0,
+          note: '',
+          lastTouched: null
+        });
+        added++;
+      });
+
+      setData('studies', chapters);
+      closeSheet('importOverlay');
+      document.getElementById('csvPasteBox').value = '';
+      render();
+      alert(`Import complete!\n• Added: ${added} chapter(s)\n• Skipped duplicates: ${skipped}`);
+    }
+
+    function handleCSVFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => importCSVText(reader.result);
+      reader.readAsText(file);
+      input.value = '';
+    }
+
+    function handleCSVPaste() {
+      const text = document.getElementById('csvPasteBox').value;
+      importCSVText(text);
+    }
+
+    function bulkDeleteCourse(course) {
+      const count = chapters.filter(c => c.course === course).length;
+      if (!count) return alert(`No chapters found in ${course}.`);
+      if (!confirm(`Delete all ${count} chapter(s) in ${course}?`)) return;
+      chapters = chapters.filter(c => c.course !== course);
+      setData('studies', chapters);
+      render();
+    }
+
+    function render() {
+      focusLogs = getData('focus', []);
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const filtered = chapters.filter(c => {
+        const matchTab = currentFilter === 'All' || c.course === currentFilter;
+        const matchQ = !q ||
+          (c.subject || '').toLowerCase().includes(q) ||
+          (c.chapter || '').toLowerCase().includes(q) ||
+          (c.note || '').toLowerCase().includes(q);
+        return matchTab && matchQ;
+      });
+
+      // Realistic 3-state progress calculation (In Progress = 0.5, Done = 1.0)
+      const totalPts = filtered.length * 4;
+      const earnedPts = filtered.reduce((sum, c) =>
+        sum + (stageVal(c.r1) / 2) + (stageVal(c.rev1) / 2) + (stageVal(c.rev2) / 2) + (stageVal(c.mock) / 2), 0);
+      const pct = totalPts ? Math.round((earnedPts / totalPts) * 100) : 0;
+
+      document.getElementById('progPct').textContent = `${pct}%`;
+      document.getElementById('progFill').style.width = `${pct}%`;
+      document.getElementById('progMeta').textContent = `${filtered.length} chapter(s) • ${earnedPts.toFixed(1)}/${totalPts} stage points`;
+
+      const wrap = document.getElementById('accordionList');
+      if (!filtered.length) {
+        wrap.innerHTML = `<div class="card"><div class="empty">No chapters found. Tap <strong>⬆ CSV</strong> above to bulk import your syllabus!</div></div>`;
+        return;
+      }
+
+      // Group by Course + Subject
+      const groups = {};
+      filtered.forEach(c => {
+        const k = `${c.course}|${c.subject}`;
+        if (!groups[k]) groups[k] = { key: k, course: c.course, subject: c.subject, items: [] };
+        groups[k].items.push(c);
+      });
+
+      wrap.innerHTML = Object.values(groups).map(g => {
+        const isOpen = !!q || openGroups.has(g.key);
+        const doneCount = g.items.filter(c => stageVal(c.r1) === 2).length;
+        const hrsTotal = g.items.reduce((s, c) => s + chapterHours(c.id), 0);
+        return `
+          <div class="acc-group ${isOpen ? 'open' : ''}">
+            <div class="acc-head" onclick="toggleGroup('${g.key.replace(/'/g, "\\'")}')">
+              <div>
+                <div class="acc-title">
+                  <span class="course-badge ${badgeClass(g.course)}">${g.course}</span>
+                  ${g.subject}
+                </div>
+                <div class="acc-meta">${doneCount}/${g.items.length} read • ${hrsTotal.toFixed(1)}h logged</div>
+              </div>
+              <span class="acc-caret">▼</span>
+            </div>
+            <div class="acc-body">
+              ${g.items.map(c => {
+                const maxSt = Math.max(stageVal(c.r1), stageVal(c.rev1), stageVal(c.rev2), stageVal(c.mock));
+                const dotCls = maxSt === 2 ? 'done' : (maxSt === 1 ? 'ip' : '');
+                const hrs = chapterHours(c.id);
+                return `
+                  <div class="ch-row" onclick="openChapterSheet(${c.id})">
+                    <div class="ch-row-left">
+                      <span class="status-dot ${dotCls}"></span>
+                      <div style="min-width:0;">
+                        <div class="ch-row-name">${c.chapter}</div>
+                        ${c.note ? `<div class="ch-row-note">${c.note}</div>` : ''}
+                      </div>
+                    </div>
+                    <div class="ch-row-right">
+                      ${hrs > 0 ? `<span class="hrs-pill">${hrs.toFixed(1)}h</span>` : ''}
+                      <span>${daysAgoText(c.lastTouched)}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "MyHub — Personal Command Center",
+  "short_name": "MyHub",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "orientation": "portrait"
+}

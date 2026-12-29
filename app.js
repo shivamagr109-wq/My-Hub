@@ -1,0 +1,455 @@
+
+
+const THEME_KEY = 'myhub_theme_v1';
+const MODE_KEY = 'myhub_color_mode';
+const BACKUP_TS_KEY = 'myhub_last_backup_ts';
+const DAILY_GOAL_KEY = 'myhub_daily_goal_hrs';
+
+const THEMES = {
+  cyan:    { accent: '#38bdf8', glow: 'rgba(56, 189, 248, 0.22)' },
+  emerald: { accent: '#34d399', glow: 'rgba(52, 211, 153, 0.22)' },
+  violet:  { accent: '#a78bfa', glow: 'rgba(167, 139, 250, 0.22)' },
+  amber:   { accent: '#fbbf24', glow: 'rgba(251, 191, 36, 0.22)' }
+};
+
+function applyTheme(name) {
+  const t = THEMES[name] || THEMES.cyan;
+  document.documentElement.style.setProperty('--accent', t.accent);
+  document.documentElement.style.setProperty('--accent-glow', t.glow);
+  localStorage.setItem(THEME_KEY, THEMES[name] ? name : 'cyan');
+}
+
+function applyColorMode(mode) {
+  const safe = mode === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-mode', safe);
+  localStorage.setItem(MODE_KEY, safe);
+  const btn = document.getElementById('modeToggle');
+  if (btn) btn.textContent = safe === 'light' ? '🌙' : '☀️';
+}
+
+function toggleColorMode() {
+  const current = document.documentElement.getAttribute('data-mode') || 'dark';
+  applyColorMode(current === 'dark' ? 'light' : 'dark');
+}
+
+applyTheme(localStorage.getItem(THEME_KEY) || 'cyan');
+applyColorMode(localStorage.getItem(MODE_KEY) || 'dark');
+
+function getData(key, fallback) {
+  try {
+    const raw = localStorage.getItem(HUB_KEYS[key]);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function setData(key, value) {
+  localStorage.setItem(HUB_KEYS[key], JSON.stringify(value));
+}
+
+function getDailyGoal() {
+  const v = parseFloat(localStorage.getItem(DAILY_GOAL_KEY));
+  return (!isNaN(v) && v > 0) ? v : 4.0;
+}
+
+function setDailyGoal(hrs) {
+  const v = parseFloat(hrs);
+  if (!isNaN(v) && v > 0) localStorage.setItem(DAILY_GOAL_KEY, String(v));
+}
+
+function daysUntil(isoDate) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const target = new Date(isoDate + 'T00:00:00');
+  const diff = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+  return diff > 0 ? diff : 0;
+}
+
+function getTodayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getOffsetISO(daysAgo) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getNextToRevise() {
+  const chapters = getData('studies', []);
+  if (!chapters.length) return null;
+
+  const sorted = [...chapters].sort((a, b) => {
+    const aTime = a.lastTouched ? new Date(a.lastTouched).getTime() : 0;
+    const bTime = b.lastTouched ? new Date(b.lastTouched).getTime() : 0;
+    return aTime - bTime;
+  });
+
+  const pick = sorted[0];
+  if (!pick.lastTouched) return { ...pick, daysAgo: 'Not started yet' };
+  const diff = Math.floor((Date.now() - new Date(pick.lastTouched).getTime()) / (1000 * 60 * 60 * 24));
+  return { ...pick, daysAgo: diff === 0 ? 'Studied today' : `${diff} day(s) ago` };
+}
+
+function getOverdueCount() {
+  const chapters = getData('studies', []);
+  return chapters.filter(c => {
+    if (!c.lastTouched) return false;
+    const d = Math.floor((Date.now() - new Date(c.lastTouched).getTime()) / (1000 * 60 * 60 * 24));
+    return d >= 14;
+  }).length;
+}
+
+function isBackupDue() {
+  const ts = parseInt(localStorage.getItem(BACKUP_TS_KEY) || '0', 10);
+  if (!ts) return true;
+  const days = (Date.now() - ts) / (1000 * 60 * 60 * 24);
+  return days >= 7;
+}
+
+function downloadCSV(filename, headers, rows) {
+  const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = [headers.map(esc).join(','), ...rows.map(r => r.map(esc).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function getSignature(key, item) {
+  if (key === 'studies') return `${(item.course || '').toLowerCase()}|${(item.subject || '').toLowerCase()}|${(item.chapter || '').toLowerCase()}`;
+  if (key === 'focus') return `${item.date}|${item.time}|${item.subject}|${item.minutes}`;
+  if (key === 'flashcards') return `${(item.tag || '').toLowerCase()}|${(item.front || '').toLowerCase()}|${(item.back || '').toLowerCase()}`;
+  if (key === 'mistakes') return `${(item.subject || '').toLowerCase()}|${(item.chapter || '').toLowerCase()}|${(item.type || '').toLowerCase()}|${(item.fix || '').toLowerCase()}`;
+  if (key === 'coaching') return `${item.date}|${item.cls}|${item.subject}|${(item.topic || '').toLowerCase()}`;
+  if (key === 'vault') return `${(item.tag || '').toLowerCase()}|${(item.title || '').toLowerCase()}|${(item.body || '').toLowerCase()}`;
+  if (key === 'todos') return `${item.date}|${(item.text || '').toLowerCase()}`;
+  if (key === 'mocks') return `${item.date}|${(item.subject || '').toLowerCase()}|${item.scored}|${item.total}`;
+  return JSON.stringify(item);
+}
+
+function mergePayload(parsed) {
+  let added = 0;
+  let skipped = 0;
+  Object.keys(HUB_KEYS).forEach(k => {
+    const incoming = parsed[k];
+    if (!Array.isArray(incoming)) return;
+    const existing = getData(k, []);
+    const seen = new Set(existing.map(it => getSignature(k, it)));
+    incoming.forEach(it => {
+      const sig = getSignature(k, it);
+      if (seen.has(sig)) skipped++;
+      else { seen.add(sig); existing.push(it); added++; }
+    });
+    setData(k, existing);
+  });
+  return { added, skipped };
+}
+
+function buildBackupDump() {
+  const dump = { exportedAt: new Date().toISOString() };
+  Object.keys(HUB_KEYS).forEach(k => { dump[k] = getData(k, []); });
+  return dump;
+}
+
+function exportBackupJSON() {
+  const json = JSON.stringify(buildBackupDump(), null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `myhub_backup_${getTodayISO()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  localStorage.setItem(BACKUP_TS_KEY, String(Date.now()));
+  updateBackupBadges();
+}
+
+function updateBackupBadges() {
+  const due = isBackupDue();
+  document.querySelectorAll('.backup-dot').forEach(el => {
+    el.style.display = due ? 'inline-block' : 'none';
+  });
+}
+
+function triggerImportJSON() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const clean = String(reader.result).trim().replace(/^MYHUBV1:/, '');
+        const { added, skipped } = mergePayload(JSON.parse(clean));
+        alert(`Merged successfully!\n• Added: ${added} new item(s)\n• Skipped duplicates: ${skipped}`);
+        location.reload();
+      } catch {
+        alert('Could not read that JSON file. Please check the file.');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+function copyFullBackup() {
+  const payload = 'MYHUBV1:' + JSON.stringify(buildBackupDump());
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(payload)
+      .then(() => {
+        localStorage.setItem(BACKUP_TS_KEY, String(Date.now()));
+        updateBackupBadges();
+        alert('Full backup text copied to clipboard!');
+      })
+      .catch(() => prompt('Copy this backup code:', payload));
+  } else {
+    prompt('Copy this backup code:', payload);
+  }
+}
+
+function restoreFullBackup() {
+  const input = prompt('Paste your MYHUBV1: backup code (will MERGE, not erase):');
+  if (!input) return;
+  try {
+    const clean = input.trim().replace(/^MYHUBV1:/, '');
+    const { added, skipped } = mergePayload(JSON.parse(clean));
+    alert(`Merged successfully!\n• Added: ${added} new item(s)\n• Skipped duplicates: ${skipped}`);
+    location.reload();
+  } catch {
+    alert('Invalid backup code. Please check and try again.');
+  }
+}
+
+function safeResetAllData() {
+  if (!confirm('Warning: This will permanently erase ALL data across every MyHub page on this device. Export a backup first if unsure.')) return;
+  if (prompt('To confirm full reset, type RESET in capital letters:') !== 'RESET') {
+    alert('Reset cancelled. Your data is safe.');
+    return;
+  }
+  Object.keys(HUB_KEYS).forEach(k => localStorage.removeItem(HUB_KEYS[k]));
+  alert('All MyHub data has been cleared.');
+  location.reload();
+}
+
+/* ---------- v3.5 Global Unified Search ---------- */
+function openGlobalSearch() {
+  let ov = document.getElementById('globalSearchOverlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'globalSearchOverlay';
+    ov.className = 'gsearch-overlay';
+    ov.onclick = (e) => { if (e.target === ov) closeGlobalSearch(); };
+    ov.innerHTML = `
+      <div class="gsearch-box">
+        <div class="gsearch-head">
+          <input id="gsearchInput" type="text" placeholder="Search tasks, chapters, flashcards, vault, mocks..." oninput="runGlobalSearch(this.value)" />
+          <button onclick="closeGlobalSearch()">✕</button>
+        </div>
+        <div id="gsearchResults" class="gsearch-results"></div>
+      </div>
+    `;
+    document.body.appendChild(ov);
+  }
+  ov.classList.add('open');
+  const inp = document.getElementById('gsearchInput');
+  inp.value = '';
+  runGlobalSearch('');
+  setTimeout(() => inp.focus(), 40);
+}
+
+function closeGlobalSearch() {
+  const ov = document.getElementById('globalSearchOverlay');
+  if (ov) ov.classList.remove('open');
+}
+
+function runGlobalSearch(rawQuery) {
+  const q = (rawQuery || '').trim().toLowerCase();
+  const res = document.getElementById('gsearchResults');
+  if (!res) return;
+  if (!q) {
+    res.innerHTML = '<div class="gsearch-empty">Type to search across all MyHub pages.</div>';
+    return;
+  }
+  const hits = [];
+  getData('studies', []).forEach(c => {
+    if (`${c.course} ${c.subject} ${c.chapter}`.toLowerCase().includes(q))
+      hits.push({ badge: 'Study', title: `${c.subject}: ${c.chapter}`, sub: c.course, href: 'studies.html' });
+  });
+  getData('todos', []).forEach(t => {
+    if ((t.text || '').toLowerCase().includes(q))
+      hits.push({ badge: 'Task', title: t.text, sub: `${t.date} • ${t.done ? 'Done' : 'Pending'}`, href: 'index.html' });
+  });
+  getData('flashcards', []).forEach(f => {
+    if (`${f.tag} ${f.front} ${f.back}`.toLowerCase().includes(q))
+      hits.push({ badge: 'Card', title: f.front, sub: f.tag, href: 'revise.html' });
+  });
+  getData('mistakes', []).forEach(m => {
+    if (`${m.subject} ${m.chapter} ${m.type} ${m.fix}`.toLowerCase().includes(q))
+      hits.push({ badge: 'Mistake', title: `${m.subject} • ${m.chapter}`, sub: m.fix, href: 'revise.html' });
+  });
+  getData('vault', []).forEach(v => {
+    if (`${v.tag} ${v.title} ${v.body}`.toLowerCase().includes(q))
+      hits.push({ badge: 'Vault', title: v.title, sub: v.tag, href: 'vault.html' });
+  });
+  getData('coaching', []).forEach(l => {
+    if (`${l.cls} ${l.subject} ${l.topic} ${l.note || ''}`.toLowerCase().includes(q))
+      hits.push({ badge: 'Coach', title: `${l.cls} ${l.subject}: ${l.topic}`, sub: l.date, href: 'coaching.html' });
+  });
+  getData('mocks', []).forEach(m => {
+    if (`${m.subject} ${m.name}`.toLowerCase().includes(q))
+      hits.push({ badge: 'Mock', title: `${m.subject} — ${m.name}`, sub: `${m.scored}/${m.total} • ${m.date}`, href: 'analytics.html' });
+  });
+
+  res.innerHTML = hits.length
+    ? hits.slice(0, 25).map(h => `
+        <a class="gsearch-item" href="${h.href}">
+          <span class="gsearch-badge">${h.badge}</span>
+          <div class="gsearch-txt"><strong>${h.title}</strong><span>${h.sub}</span></div>
+        </a>`).join('')
+    : `<div class="gsearch-empty">No matches for "${q}".</div>`;
+}
+
+/* ---------- v3.5 Global Floating Quick-Add ---------- */
+let qaMode = 'task';
+function openQuickAdd() {
+  let ov = document.getElementById('quickAddOverlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'quickAddOverlay';
+    ov.className = 'gsearch-overlay';
+    ov.onclick = (e) => { if (e.target === ov) closeQuickAdd(); };
+    ov.innerHTML = `
+      <div class="gsearch-box">
+        <div class="qa-tabs">
+          <button class="qa-tab active" onclick="setQaMode('task', this)">+ Task</button>
+          <button class="qa-tab" onclick="setQaMode('focus', this)">+ Study Min</button>
+          <button class="qa-tab" onclick="setQaMode('card', this)">+ Flashcard</button>
+          <button class="qa-tab" onclick="setQaMode('vault', this)">+ Vault</button>
+        </div>
+        <div id="qaBody" style="padding:12px;"></div>
+      </div>
+    `;
+    document.body.appendChild(ov);
+  }
+  ov.classList.add('open');
+  setQaMode('task', ov.querySelector('.qa-tab'));
+}
+
+function closeQuickAdd() {
+  const ov = document.getElementById('quickAddOverlay');
+  if (ov) ov.classList.remove('open');
+}
+
+function setQaMode(mode, el) {
+  qaMode = mode;
+  document.querySelectorAll('.qa-tab').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const body = document.getElementById('qaBody');
+  if (mode === 'task') {
+    body.innerHTML = `
+      <input id="qa1" class="qa-field" placeholder="Task for today..." />
+      <button class="btn" onclick="submitQuickAdd()">Add Task</button>`;
+  } else if (mode === 'focus') {
+    body.innerHTML = `
+      <input id="qa1" class="qa-field" placeholder="Subject (e.g. CA Final — FR)" />
+      <input id="qa2" class="qa-field" type="number" placeholder="Minutes (e.g. 45)" value="45" />
+      <button class="btn" onclick="submitQuickAdd()">Log Study Time</button>`;
+  } else if (mode === 'card') {
+    body.innerHTML = `
+      <input id="qa1" class="qa-field" placeholder="Tag (e.g. Ind AS 115)" />
+      <input id="qa2" class="qa-field" placeholder="Front / Question" />
+      <input id="qa3" class="qa-field" placeholder="Back / Answer" />
+      <button class="btn" onclick="submitQuickAdd()">Save Flashcard</button>`;
+  } else {
+    body.innerHTML = `
+      <input id="qa1" class="qa-field" placeholder="Title" />
+      <textarea id="qa2" class="qa-field" style="min-height:80px;" placeholder="Lines, caption, or note..."></textarea>
+      <button class="btn" onclick="submitQuickAdd()">Save to Vault</button>`;
+  }
+  const first = document.getElementById('qa1');
+  if (first) setTimeout(() => first.focus(), 40);
+}
+
+function submitQuickAdd() {
+  const v1 = (document.getElementById('qa1')?.value || '').trim();
+  const v2 = (document.getElementById('qa2')?.value || '').trim();
+  const v3 = (document.getElementById('qa3')?.value || '').trim();
+  if (qaMode === 'task') {
+    if (!v1) return;
+    const arr = getData('todos', []);
+    arr.unshift({ id: Date.now(), date: getTodayISO(), text: v1, done: false });
+    setData('todos', arr);
+  } else if (qaMode === 'focus') {
+    const mins = parseInt(v2, 10);
+    if (!v1 || !mins) return;
+    const arr = getData('focus', []);
+    arr.unshift({ id: Date.now(), date: getTodayISO(), time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), subject: v1, minutes: mins });
+    setData('focus', arr);
+  } else if (qaMode === 'card') {
+    if (!v2 || !v3) return;
+    const arr = getData('flashcards', []);
+    arr.unshift({ id: Date.now(), tag: v1 || 'General', front: v2, back: v3, weak: 0 });
+    setData('flashcards', arr);
+  } else {
+    if (!v2) return;
+    const arr = getData('vault', []);
+    arr.unshift({ id: Date.now(), title: v1 || 'Untitled', tag: 'Idea', body: v2, pinned: false, date: getTodayISO() });
+    setData('vault', arr);
+  }
+  closeQuickAdd();
+  location.reload();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateBackupBadges();
+  if (!document.getElementById('qaFab')) {
+    const fab = document.createElement('button');
+    fab.id = 'qaFab';
+    fab.className = 'qa-fab';
+    fab.title = 'Quick Add';
+    fab.textContent = '+';
+    fab.onclick = openQuickAdd;
+    document.body.appendChild(fab);
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openGlobalSearch();
+  } else if (e.key === 'Escape') {
+    closeGlobalSearch();
+    closeQuickAdd();
+  }
+});
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+const HUB_KEYS = {
+  studies: 'myhub_studies_v1',
+  focus: 'myhub_focus_v1',
+  flashcards: 'myhub_flashcards_v1',
+  mistakes: 'myhub_mistakes_v1',
+  coaching: 'myhub_coaching_v1',
+  coaching_notes: 'myhub_coaching_notes_v1',
+  vault: 'myhub_vault_v1',
+  todos: 'myhub_todos_v1',
+  mocks: 'myhub_mocks_v1'
+};
+

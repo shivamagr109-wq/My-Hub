@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Revise — MyHub</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .mode-btn {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.55);
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .field, textarea {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.65);
+      color: var(--text);
+      font-size: 0.85rem;
+    }
+    textarea { min-height: 62px; resize: vertical; }
+
+    /* Custom Dark Dropdown Trigger */
+    .picker-trigger {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.65);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+    }
+    .picker-trigger:active { border-color: var(--accent); }
+    .picker-trigger .sub-grp {
+      display: block;
+      font-size: 0.62rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 1px;
+    }
+    .picker-chevron { color: var(--muted); font-size: 0.78rem; margin-left: 6px; }
+
+    /* Bottom Sheet Modal */
+    .sheet-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+    .sheet-overlay.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 76vh;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 22px 22px 0 0;
+      padding: 14px 16px 26px;
+      display: flex;
+      flex-direction: column;
+      animation: slideUp 0.2s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+      margin: 0 auto 12px;
+    }
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .sheet-head h3 { font-size: 1rem; font-weight: 700; }
+    .sheet-close {
+      background: rgba(148, 163, 184, 0.14);
+      border: none;
+      color: var(--text);
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .sheet-body { overflow-y: auto; padding-right: 2px; }
+    .grp-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 12px 0 6px 4px;
+    }
+    .opt-item {
+      width: 100%;
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 6px;
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 500;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      text-align: left;
+    }
+    .opt-item.selected {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: var(--accent);
+      color: #f8fafc;
+      font-weight: 700;
+    }
+    .opt-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid var(--muted);
+      flex-shrink: 0;
+      margin-left: 10px;
+    }
+    .opt-item.selected .opt-dot {
+      border-color: var(--accent);
+      background: var(--accent);
+      box-shadow: inset 0 0 0 3px #0f172a;
+    }
+
+    /* Flashcard flip box */
+    .flash-box {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.85), rgba(15, 23, 42, 0.95));
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 16px;
+      padding: 20px 16px;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 12px;
+    }
+    .flash-tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .flash-text { font-size: 1.05rem; font-weight: 700; line-height: 1.4; }
+    .flash-hint { font-size: 0.72rem; color: var(--muted); margin-top: 10px; }
+    .flash-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-weak {
+      background: rgba(251, 113, 133, 0.16);
+      border: 1px solid var(--rose);
+      color: var(--rose);
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+    .btn-good {
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid var(--green);
+      color: var(--green);
+      padding: 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    /* Mistake Log */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-bottom: 10px;
+      padding-bottom: 2px;
+    }
+    .f-pill {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .f-pill.active {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .mistake-card {
+      background: rgba(2, 6, 23, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+    .m-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .m-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--amber);
+    }
+    .m-fix { font-size: 0.82rem; color: var(--text); margin-top: 6px; line-height: 1.35; }
+    .del-btn { background: none; border: none; color: var(--rose); font-size: 0.85rem; cursor: pointer; }
+    .empty { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 14px 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <h1>Revise</h1>
+        <p>Flashcards & Mistake Logbook</p>
+      </div>
+      <a href="index.html" class="icon-btn" style="text-decoration:none;">← Home</a>
+    </div>
+
+    <div class="mode-switch">
+      <button class="mode-btn active" onclick="switchPanel('flash', this)">🃏 Flashcards</button>
+      <button class="mode-btn" onclick="switchPanel('mistakes', this)">⚠️ Mistake Log</button>
+    </div>
+
+    <!-- FLASHCARDS PANEL -->
+    <div id="panel-flash" class="panel active">
+      <div class="card">
+        <div class="card-title">
+          <span>Active Deck</span>
+          <span id="deckCount" class="stat-accent">0 cards</span>
+        </div>
+        <div id="flashStage"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Add Flashcard</span></div>
+        <div class="form-grid">
+          <input type="text" id="fcTag" class="field" placeholder="Tag (e.g. Ind AS 115, SA 315)" style="grid-column: span 2;" />
+          <textarea id="fcFront" placeholder="Front / Question / Section No." style="grid-column: span 2;"></textarea>
+          <textarea id="fcBack" placeholder="Back / Answer / Key rule" style="grid-column: span 2;"></textarea>
+        </div>
+        <button class="btn" onclick="addCard()">+ Add Card</button>
+      </div>
+    </div>
+
+    <!-- MISTAKE LOG PANEL -->
+    <div id="panel-mistakes" class="panel">
+      <div class="card">
+        <div class="card-title"><span>Log a Mistake</span></div>
+        <div class="form-grid">
+          <button type="button" class="picker-trigger" onclick="openPicker('subject')">
+            <div>
+              <span class="sub-grp" id="mkSubGroup">CA Final</span>
+              <span id="mkSubLabel">FR</span>
+            </div>
+            <span class="picker-chevron">▼</span>
+          </button>
+
+          <button type="button" class="picker-trigger" onclick="openPicker('type')">
+            <div>
+              <span class="sub-grp">Error Type</span>
+              <span id="mkTypeLabel">Concept gap</span>
+            </div>
+            <span class="picker-chevron">▼</span>
+          </button>
+
+          <input type="text" id="mkChapter" class="field" placeholder="Chapter / Topic (e.g. Consolidation)" style="grid-column: span 2;" />
+          <textarea id="mkFix" placeholder="One-line fix or takeaway..." style="grid-column: span 2;"></textarea>
+        </div>
+        <button class="btn" onclick="addMistake()">+ Save Mistake</button>
+      </div>
+
+      <div class="filter-row">
+        <button class="f-pill active" onclick="setMkFilter('All', this)">All</button>
+        <button class="f-pill" onclick="setMkFilter('Concept gap', this)">Concept gap</button>
+        <button class="f-pill" onclick="setMkFilter('Silly calc error', this)">Silly calc</button>
+        <button class="f-pill" onclick="setMkFilter('Presentation', this)">Presentation</button>
+        <button class="f-pill" onclick="setMkFilter('Time pressure', this)">Time pressure</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Logged Mistakes</span></div>
+        <div id="mistakeList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Bottom Sheet Modal -->
+  <div id="sheetOverlay" class="sheet-overlay" onclick="if(event.target === this) closePicker()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3 id="sheetTitle">Select</h3>
+        <button class="sheet-close" onclick="closePicker()">✕</button>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <a class="nav-item" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
+    <a class="nav-item" href="studies.html"><span class="ico">📚</span><span>Studies</span></a>
+    <a class="nav-item active" href="revise.html"><span class="ico">🧠</span><span>Revise</span></a>
+    <a class="nav-item" href="coaching.html"><span class="ico">🎓</span><span>Coach</span></a>
+    <a class="nav-item" href="vault.html"><span class="ico">✍️</span><span>Vault</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    const SUBJECT_GROUPS = [
+      { group: 'CA Final', items: ['FR', 'AFM', 'Audit', 'DT', 'IDT', 'IBS'] },
+      { group: 'SPOM', items: ['Set A', 'Set B', 'Set C', 'Set D'] },
+      { group: 'CS Executive', items: ['JIGL', 'CL&P', 'SBILL', 'CAFM', 'CMSL', 'ECIPL', 'TL&P'] },
+      { group: 'Graduation', items: ['IGNOU B.Com'] }
+    ];
+    const ERROR_TYPES = ['Concept gap', 'Silly calc error', 'Presentation', 'Time pressure'];
+
+    let selectedSubject = 'FR';
+    let selectedType = 'Concept gap';
+    let cards = getData('flashcards', []);
+    let mistakes = getData('mistakes', []);
+    let flipped = false;
+    let mkFilter = 'All';
+
+    function openPicker(kind) {
+      const body = document.getElementById('sheetBody');
+      if (kind === 'subject') {
+        document.getElementById('sheetTitle').textContent = 'Select Subject';
+        body.innerHTML = SUBJECT_GROUPS.map(g => `
+          <div class="grp-label">${g.group}</div>
+          ${g.items.map(sub => `
+            <button type="button" class="opt-item ${sub === selectedSubject ? 'selected' : ''}"
+              onclick="pickSubject('${g.group}', '${sub}')">
+              <span>${sub}</span>
+              <span class="opt-dot"></span>
+            </button>
+          `).join('')}
+        `).join('');
+      } else {
+        document.getElementById('sheetTitle').textContent = 'Select Error Type';
+        body.innerHTML = ERROR_TYPES.map(t => `
+          <button type="button" class="opt-item ${t === selectedType ? 'selected' : ''}"
+            onclick="pickType('${t}')">
+            <span>${t}</span>
+            <span class="opt-dot"></span>
+          </button>
+        `).join('');
+      }
+      document.getElementById('sheetOverlay').classList.add('open');
+    }
+
+    function closePicker() {
+      document.getElementById('sheetOverlay').classList.remove('open');
+    }
+
+    function pickSubject(grp, sub) {
+      selectedSubject = sub;
+      document.getElementById('mkSubGroup').textContent = grp;
+      document.getElementById('mkSubLabel').textContent = sub;
+      closePicker();
+    }
+
+    function pickType(t) {
+      selectedType = t;
+      document.getElementById('mkTypeLabel').textContent = t;
+      closePicker();
+    }
+
+    function switchPanel(name, el) {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel-' + name).classList.add('active');
+    }
+
+    function addCard() {
+      const tag = document.getElementById('fcTag').value.trim() || 'General';
+      const front = document.getElementById('fcFront').value.trim();
+      const back = document.getElementById('fcBack').value.trim();
+      if (!front || !back) return alert('Enter both front and back text.');
+      cards.unshift({ id: Date.now(), tag, front, back, weak: 0 });
+      setData('flashcards', cards);
+      document.getElementById('fcFront').value = '';
+      document.getElementById('fcBack').value = '';
+      flipped = false;
+      renderFlash();
+    }
+
+    function flipCard() {
+      flipped = !flipped;
+      renderFlash();
+    }
+
+    function markCard(status) {
+      if (!cards.length) return;
+      const current = cards.shift();
+      if (status === 'weak') {
+        current.weak = (current.weak || 0) + 1;
+        cards.splice(Math.min(1, cards.length), 0, current);
+      } else {
+        cards.push(current);
+      }
+      setData('flashcards', cards);
+      flipped = false;
+      renderFlash();
+    }
+
+    function deleteCurrentCard() {
+      if (!cards.length || !confirm('Delete this card?')) return;
+      cards.shift();
+      setData('flashcards', cards);
+      flipped = false;
+      renderFlash();
+    }
+
+    function renderFlash() {
+      document.getElementById('deckCount').textContent = `${cards.length} card(s)`;
+      const stage = document.getElementById('flashStage');
+      if (!cards.length) {
+        stage.innerHTML = '<div class="empty">No flashcards yet. Add an Ind AS, SA, or Law section below!</div>';
+        return;
+      }
+      const c = cards[0];
+      stage.innerHTML = `
+        <div class="flash-box" onclick="flipCard()">
+          <div class="flash-tag">${c.tag} ${flipped ? '• Answer' : '• Question'}</div>
+          <div class="flash-text">${flipped ? c.back : c.front}</div>
+          <div class="flash-hint">Tap card to flip</div>
+        </div>
+        <div class="flash-actions">
+          <button class="btn-weak" onclick="markCard('weak')">↺ Review Again</button>
+          <button class="btn-good" onclick="markCard('good')">✓ Got It</button>
+        </div>
+        <button class="btn-ghost" style="width:100%; margin-top:8px; color:var(--rose);" onclick="deleteCurrentCard()">Delete Card</button>
+      `;
+    }
+
+    function addMistake() {
+      const chapter = document.getElementById('mkChapter').value.trim();
+      const fix = document.getElementById('mkFix').value.trim();
+      if (!fix) return alert('Enter a one-line fix or takeaway.');
+      mistakes.unshift({
+        id: Date.now(),
+        subject: selectedSubject,
+        chapter: chapter || 'General',
+        type: selectedType,
+        fix,
+        date: getTodayISO()
+      });
+      setData('mistakes', mistakes);
+      document.getElementById('mkChapter').value = '';
+      document.getElementById('mkFix').value = '';
+      renderMistakes();
+    }
+
+    function setMkFilter(f, el) {
+      mkFilter = f;
+      document.querySelectorAll('.f-pill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      renderMistakes();
+    }
+
+    function deleteMistake(id) {
+  if (!confirm('Delete this logged mistake?')) return;
+  mistakes = mistakes.filter(m => m.id !== id);
+  setData('mistakes', mistakes);
+  renderMistakes();
+}
+
+
+    function renderMistakes() {
+      const filtered = mkFilter === 'All'
+        ? mistakes
+        : mistakes.filter(m => m.type === mkFilter);
+      const list = document.getElementById('mistakeList');
+      if (!filtered.length) {
+        list.innerHTML = '<div class="empty">No mistakes logged in this category.</div>';
+        return;
+      }
+      list.innerHTML = filtered.map(m => `
+        <div class="mistake-card">
+          <div class="m-head">
+            <div>
+              <strong style="font-size:0.88rem;">${m.subject} • ${m.chapter}</strong>
+              <span class="m-badge" style="margin-left:6px;">${m.type}</span>
+            </div>
+            <button class="del-btn" onclick="deleteMistake(${m.id})">✕</button>
+          </div>
+          <div class="m-fix">${m.fix}</div>
+          <div style="font-size:0.7rem; color:var(--muted); margin-top:4px;">${m.date}</div>
+        </div>
+      `).join('');
+    }
+
+    renderFlash();
+    renderMistakes();
+  </script>
+</body>
+</html>

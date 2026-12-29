@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyHub — Personal Command Center</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    .card-title.collapsible { cursor: pointer; user-select: none; margin-bottom: 10px; }
+    .card.collapsed .card-title.collapsible { margin-bottom: 0; }
+    .card.collapsed .card-body { display: none; }
+    .fold-caret { font-size: 0.7rem; color: var(--muted); margin-left: 6px; display: inline-block; transition: transform 0.2s ease; }
+    .card.collapsed .fold-caret { transform: rotate(-90deg); }
+    .theme-row { display: flex; gap: 6px; align-items: center; }
+    .theme-dot { width: 18px; height: 18px; border-radius: 999px; border: 2px solid transparent; cursor: pointer; }
+    .theme-dot.active { border-color: var(--text); transform: scale(1.1); }
+    .search-bar { width: 100%; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 0.84rem; margin-bottom: 12px; outline: none; }
+    .search-bar::placeholder { color: var(--muted); }
+    .streak-pill { display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: rgba(251, 191, 36, 0.16); color: var(--amber, #f59e0b); }
+    .overdue-pill { display: inline-block; margin-top: 6px; margin-left: 4px; padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: rgba(251, 113, 133, 0.16); color: var(--rose); text-decoration: none; }
+    .todo-add { display: flex; gap: 6px; margin-bottom: 10px; }
+    .todo-input { flex: 1; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border); background: var(--input-bg, rgba(2, 6, 23, 0.65)); color: var(--text); font-size: 0.84rem; outline: none; }
+    .todo-add-btn { padding: 0 14px; border-radius: 10px; border: none; background: var(--accent); color: #020617; font-weight: 800; font-size: 0.9rem; cursor: pointer; }
+    .carry-btn { background: transparent; border: 1px solid var(--accent); color: var(--accent); border-radius: 8px; padding: 4px 9px; font-size: 0.72rem; font-weight: 600; cursor: pointer; margin-bottom: 8px; }
+    .todo-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    .todo-item:last-child { border-bottom: none; }
+    .todo-check { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; }
+    .todo-box { width: 18px; height: 18px; border-radius: 6px; border: 2px solid var(--muted); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; flex-shrink: 0; }
+    .todo-item.done .todo-box { background: var(--green); border-color: var(--green); color: #020617; font-weight: 800; }
+    .todo-item.done span.txt { text-decoration: line-through; color: var(--muted); }
+    .del-btn { background: none; border: none; color: var(--rose); font-size: 0.85rem; cursor: pointer; }
+    .weak-pill { display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: rgba(251, 113, 133, 0.16); color: var(--rose); text-decoration: none; }
+    .version-footer { text-align: center; font-size: 0.7rem; color: var(--muted); margin: 6px 0 18px; }
+    .version-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <h1>MyHub</h1>
+        <p id="todayDate">Loading...</p>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="icon-btn" onclick="openGlobalSearch()" title="Global Search (Ctrl+K)">🔎</button>
+        <button class="icon-btn" id="modeToggle" onclick="toggleColorMode()" title="Light / Dark mode">🌙</button>
+        <button class="icon-btn" onclick="exportBackupJSON()">Export<span class="backup-dot"></span></button>
+        <a href="settings.html" class="icon-btn" style="text-decoration:none;" title="Settings">⚙️</a>
+      </div>
+    </div>
+
+    <input type="text" id="globalSearch" class="search-bar" placeholder="Filter today's tasks..." oninput="renderTodos()" />
+
+    <!-- Live Countdowns -->
+    <div class="card" id="cardMilestones">
+      <div class="card-title collapsible" onclick="toggleCard('cardMilestones')">
+        <span>Key Milestones <span class="fold-caret">▼</span></span>
+        <div class="theme-row" title="Switch accent color" onclick="event.stopPropagation()">
+          <button class="theme-dot" style="background:#38bdf8;" onclick="setTheme('cyan', this)"></button>
+          <button class="theme-dot" style="background:#34d399;" onclick="setTheme('emerald', this)"></button>
+          <button class="theme-dot" style="background:#a78bfa;" onclick="setTheme('violet', this)"></button>
+          <button class="theme-dot" style="background:#fbbf24;" onclick="setTheme('amber', this)"></button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid-2">
+          <div class="countdown-box">
+            <div class="cd-days stat-accent" id="cdCaFinal">--</div>
+            <div class="cd-label">Days to CA Final (May 2028)</div>
+          </div>
+          <div class="countdown-box">
+            <div class="cd-days stat-purple" id="cdMilestone">--</div>
+            <div class="cd-label">Days to CS Executive (Dec 2027)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Next to Revise Suggestion -->
+    <div class="revise-banner" id="reviseBanner">
+      <span style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent); font-weight:700;">Next to Revise</span>
+      <strong id="reviseTitle">Add your chapters in Studies</strong>
+      <p id="reviseMeta">Your oldest untouched chapter will show up here automatically.</p>
+      <a href="revise.html" id="weakFlashPill" class="weak-pill" style="display:none;"></a>
+      <a href="studies.html" id="overduePill" class="overdue-pill" style="display:none;"></a>
+    </div>
+
+    <!-- Today's Focus Summary -->
+    <div class="card" id="cardSnapshot">
+      <div class="card-title collapsible" onclick="toggleCard('cardSnapshot')">
+        <span>Today's Snapshot <span class="fold-caret">▼</span></span>
+        <div style="display:flex; gap:10px;" onclick="event.stopPropagation()">
+          <a href="analytics.html" style="color:var(--green); text-decoration:none; font-size:0.74rem;">Analytics →</a>
+          <a href="focus.html" style="color:var(--accent); text-decoration:none; font-size:0.74rem;">Timer →</a>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="grid-2">
+          <div class="countdown-box">
+            <div class="cd-days stat-green" id="todayHours">0.0h</div>
+            <div class="cd-label">Logged Today</div>
+          </div>
+          <div class="countdown-box">
+            <div class="cd-days stat-amber" id="chapterCount">0</div>
+            <div class="cd-label">Tracked Chapters</div>
+          </div>
+        </div>
+
+        <div class="goal-wrap">
+          <div class="goal-meta">
+            <span id="goalText">Daily Goal: 0.0 / 4.0h</span>
+            <span id="goalPct">0%</span>
+          </div>
+          <div class="goal-track"><div id="goalFill" class="goal-fill" style="width:0%;"></div></div>
+        </div>
+
+        <div id="streakBadge" class="streak-pill hidden">🔥 0-day streak</div>
+        <div id="pacerBar" class="pacer-row"></div>
+        <div id="heatmapGrid" class="heatmap-grid"></div>
+      </div>
+    </div>
+
+    <!-- Daily Checklist -->
+    <div class="card" id="cardTasks">
+      <div class="card-title collapsible" onclick="toggleCard('cardTasks')">
+        <span>Today's Top Tasks <span class="fold-caret">▼</span></span>
+        <span id="todoProgress" style="font-size:0.72rem; color:var(--accent);">0/0</span>
+      </div>
+      <div class="card-body">
+        <button id="carryOverBtn" class="carry-btn hidden" onclick="carryOverTasks()">↺ Carry over unfinished from yesterday</button>
+        <div class="todo-add">
+          <input type="text" id="todoInput" class="todo-input" placeholder="Add a task for today..." onkeydown="if(event.key==='Enter') addTodo()" />
+          <button class="todo-add-btn" onclick="addTodo()">+</button>
+        </div>
+        <div id="todoList"></div>
+      </div>
+    </div>
+
+    <div class="version-footer">
+      <span class="version-pill">MyHub v3.5</span>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a class="nav-item active" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
+    <a class="nav-item" href="studies.html"><span class="ico">📚</span><span>Studies</span></a>
+    <a class="nav-item" href="revise.html"><span class="ico">🧠</span><span>Revise</span></a>
+    <a class="nav-item" href="coaching.html"><span class="ico">🎓</span><span>Coach</span></a>
+    <a class="nav-item" href="vault.html"><span class="ico">✍️</span><span>Vault</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    const todayISO = getTodayISO();
+    document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-IN', {
+      weekday: 'long', day: 'numeric', month: 'short', year: 'numeric'
+    });
+
+    const FOLD_KEY = 'myhub_collapsed_cards';
+    function getCollapsedState() {
+      try { return JSON.parse(localStorage.getItem(FOLD_KEY) || '{}'); }
+      catch { return {}; }
+    }
+    function toggleCard(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const state = getCollapsedState();
+      state[id] = el.classList.toggle('collapsed');
+      localStorage.setItem(FOLD_KEY, JSON.stringify(state));
+    }
+    (function restoreCollapsed() {
+      const state = getCollapsedState();
+      Object.keys(state).forEach(id => {
+        if (state[id]) {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('collapsed');
+        }
+      });
+    })();
+
+    function setTheme(name, el) {
+      applyTheme(name);
+      document.querySelectorAll('.theme-dot').forEach(d => d.classList.remove('active'));
+      if (el) el.classList.add('active');
+    }
+    const activeTheme = localStorage.getItem(THEME_KEY) || 'cyan';
+    document.querySelectorAll('.theme-dot').forEach(btn => {
+      if (btn.getAttribute('onclick').includes(`'${activeTheme}'`)) btn.classList.add('active');
+    });
+
+    document.getElementById('cdCaFinal').textContent = daysUntil('2028-05-01');
+    document.getElementById('cdMilestone').textContent = daysUntil('2027-12-01');
+
+    const chapters = getData('studies', []);
+    document.getElementById('chapterCount').textContent = chapters.length;
+
+    const focusLogs = getData('focus', []);
+    const todayMins = focusLogs.filter(f => f.date === todayISO).reduce((sum, f) => sum + (f.minutes || 0), 0);
+    const todayHrs = todayMins / 60;
+    document.getElementById('todayHours').textContent = `${todayHrs.toFixed(1)}h`;
+
+    const goalHrs = getDailyGoal();
+    const goalPct = Math.min(100, Math.round((todayHrs / goalHrs) * 100));
+    document.getElementById('goalText').textContent = `Daily Goal: ${todayHrs.toFixed(1)} / ${goalHrs.toFixed(1)}h`;
+    document.getElementById('goalPct').textContent = `${goalPct}%`;
+    document.getElementById('goalFill').style.width = `${goalPct}%`;
+
+    const next = getNextToRevise();
+    if (next) {
+      document.getElementById('reviseTitle').textContent = `${next.subject} — ${next.chapter}`;
+      document.getElementById('reviseMeta').textContent = `Last touched: ${next.daysAgo} • Tap Studies to update.`;
+    }
+
+    const cards = getData('flashcards', []);
+    const weakCount = cards.filter(c => (c.weak || 0) > 0).length;
+    if (weakCount > 0) {
+      const pill = document.getElementById('weakFlashPill');
+      pill.style.display = 'inline-block';
+      pill.textContent = `↺ ${weakCount} flashcard(s) marked Review Again`;
+    }
+
+    const overdueCount = getOverdueCount();
+    if (overdueCount > 0) {
+      const oPill = document.getElementById('overduePill');
+      oPill.style.display = 'inline-block';
+      oPill.textContent = `⚠ ${overdueCount} chapter(s) overdue`;
+    }
+
+    let allTodos = getData('todos', []);
+    const yesterdayISO = getOffsetISO(1);
+
+    function updateStreak() {
+      const activeDates = new Set();
+      focusLogs.forEach(f => { if ((f.minutes || 0) > 0 && f.date) activeDates.add(f.date); });
+      allTodos.forEach(t => { if (t.done && t.date) activeDates.add(t.date); });
+      let streak = 0;
+      const startOffset = activeDates.has(todayISO) ? 0 : 1;
+      for (let i = startOffset; i < 365; i++) {
+        if (activeDates.has(getOffsetISO(i))) streak++;
+        else break;
+      }
+      const badge = document.getElementById('streakBadge');
+      if (streak > 0) {
+        badge.classList.remove('hidden');
+        badge.textContent = `🔥 ${streak}-day streak`;
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function getCarryCandidates() {
+      const todayTexts = new Set(allTodos.filter(t => t.date === todayISO).map(t => t.text.trim().toLowerCase()));
+      return allTodos.filter(t => t.date === yesterdayISO && !t.done && !todayTexts.has(t.text.trim().toLowerCase()));
+    }
+
+    function updateCarryButton() {
+      const btn = document.getElementById('carryOverBtn');
+      const count = getCarryCandidates().length;
+      if (count > 0) {
+        btn.classList.remove('hidden');
+        btn.textContent = `↺ Carry over ${count} unfinished from yesterday`;
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
+    function carryOverTasks() {
+      const pending = getCarryCandidates();
+      if (!pending.length) return;
+      const now = Date.now();
+      pending.forEach((t, idx) => allTodos.unshift({ id: now + idx, date: todayISO, text: t.text, done: false }));
+      setData('todos', allTodos);
+      renderTodos();
+    }
+
+    function addTodo() {
+      const text = document.getElementById('todoInput').value.trim();
+      if (!text) return;
+      allTodos.unshift({ id: Date.now(), date: todayISO, text, done: false });
+      setData('todos', allTodos);
+      document.getElementById('todoInput').value = '';
+      renderTodos();
+    }
+
+    function toggleTodo(id) {
+      const t = allTodos.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      setData('todos', allTodos);
+      renderTodos();
+    }
+
+    function deleteTodo(id) {
+      if (!confirm('Delete this task?')) return;
+      allTodos = allTodos.filter(x => x.id !== id);
+      setData('todos', allTodos);
+      renderTodos();
+    }
+
+    function renderTodos() {
+      const query = (document.getElementById('globalSearch').value || '').trim().toLowerCase();
+      const todays = allTodos.filter(t => t.date === todayISO);
+      const filtered = query ? todays.filter(t => t.text.toLowerCase().includes(query)) : todays;
+      document.getElementById('todoProgress').textContent = `${todays.filter(t => t.done).length}/${todays.length}`;
+      const list = document.getElementById('todoList');
+      list.innerHTML = filtered.length
+        ? filtered.map(t => `
+            <div class="todo-item ${t.done ? 'done' : ''}">
+              <div class="todo-check" onclick="toggleTodo(${t.id})">
+                <span class="todo-box">${t.done ? '✓' : ''}</span>
+                <span class="txt">${t.text}</span>
+              </div>
+              <button class="del-btn" onclick="deleteTodo(${t.id})">✕</button>
+            </div>`).join('')
+        : `<div style="font-size:0.78rem; color:var(--muted); padding:6px 0;">${query ? 'No matching tasks today.' : 'No tasks added for today.'}</div>`;
+      updateCarryButton();
+      updateStreak();
+    }
+
+    function renderPacerAndHeatmap() {
+      const pacer = document.getElementById('pacerBar');
+      if (pacer) {
+        const caRem = chapters.filter(c => c.course === 'CA Final' && !c.rev2).length;
+        const csRem = chapters.filter(c => c.course === 'CS Exec' && !c.rev2).length;
+        const caWks = Math.max(1, Math.round(daysUntil('2028-05-01') / 7));
+        const csWks = Math.max(1, Math.round(daysUntil('2027-12-01') / 7));
+        pacer.innerHTML = `<span>CA Final pace: <strong>${(caRem / caWks).toFixed(1)} ch/wk</strong></span><span>CS Exec pace: <strong>${(csRem / csWks).toFixed(1)} ch/wk</strong></span>`;
+      }
+      const wrap = document.getElementById('heatmapGrid');
+      if (!wrap) return;
+      const minsByDate = {};
+      focusLogs.forEach(f => { if (f.date) minsByDate[f.date] = (minsByDate[f.date] || 0) + (f.minutes || 0); });
+      const doneByDate = {};
+      allTodos.forEach(t => { if (t.done && t.date) doneByDate[t.date] = (doneByDate[t.date] || 0) + 1; });
+      let html = '';
+      for (let i = 29; i >= 0; i--) {
+        const iso = getOffsetISO(i);
+        const mins = minsByDate[iso] || 0;
+        const tasks = doneByDate[iso] || 0;
+        const score = mins + tasks * 20;
+        const cls = score >= 120 ? 'l3' : (score >= 45 ? 'l2' : (score > 0 ? 'l1' : ''));
+        html += `<div class="hm-cell ${cls}" title="${iso}: ${(mins/60).toFixed(1)}h, ${tasks} task(s)"></div>`;
+      }
+      wrap.innerHTML = html;
+    }
+
+    renderTodos();
+    renderPacerAndHeatmap();
+  </script>
+</body>
+</html>

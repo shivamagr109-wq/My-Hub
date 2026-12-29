@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings — MyHub</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    .data-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .danger-details {
+      margin-top: 8px;
+    }
+    .danger-details summary {
+      font-size: 0.76rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+    }
+    .danger-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      background: rgba(251, 113, 133, 0.12);
+      color: var(--rose);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <h1>Settings</h1>
+        <p>Backup, Storage & App Info</p>
+      </div>
+      <a href="index.html" class="icon-btn" style="text-decoration:none;">← Home</a>
+    </div>
+
+    <!-- Storage Overview -->
+    <div class="card">
+      <div class="card-title">
+        <span>Data Health & Storage</span>
+        <span id="storageKB" class="stat-green">0 KB</span>
+      </div>
+      <div id="countsList"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span>Daily Study Target (Hours)</span></div>
+      <div style="display:flex; gap:8px;">
+        <input type="number" id="goalInput" step="0.5" min="0.5" class="search-input" style="margin:0;" />
+        <button class="btn-ghost" onclick="setDailyGoal(document.getElementById('goalInput').value); alert('Saved!')">Save</button>
+      </div>
+    </div>
+    
+    <!-- Sync & Auto-Merge Backup -->
+    <div class="card">
+      <div class="card-title">
+        <span>Sync & Backup (Auto-Merge)</span>
+        <span style="font-size:0.68rem; color:var(--green);">No duplicates</span>
+      </div>
+      <div class="data-actions">
+        <button class="btn-ghost" onclick="exportBackupJSON()">⬇ Download .json</button>
+        <button class="btn-ghost" onclick="triggerImportJSON()">⬆ Merge .json</button>
+        <button class="btn-ghost" onclick="copyFullBackup()">Copy Text Code</button>
+        <button class="btn-ghost" onclick="restoreFullBackup()">Merge Text Code</button>
+      </div>
+    </div>
+
+    <!-- Print Current View Info -->
+    <div class="card">
+      <div class="card-title"><span>Print / Save as PDF</span></div>
+      <p style="font-size:0.82rem; color:var(--muted); line-height:1.45;">
+        Open <strong>Writing Vault</strong> or <strong>Coaching</strong> and tap the <strong>Print</strong> button in the header to export a clean black-and-white PDF or print directly to your printer.
+      </p>
+    </div>
+
+    <!-- Hidden Danger Zone -->
+    <div class="card">
+      <details class="danger-details">
+        <summary>Advanced / Danger Zone ▾</summary>
+        <button class="danger-btn" onclick="safeResetAllData()">Reset All Device Data (Requires typing RESET)</button>
+      </details>
+    </div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <a class="nav-item" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
+    <a class="nav-item" href="studies.html"><span class="ico">📚</span><span>Studies</span></a>
+    <a class="nav-item" href="revise.html"><span class="ico">🧠</span><span>Revise</span></a>
+    <a class="nav-item" href="coaching.html"><span class="ico">🎓</span><span>Coach</span></a>
+    <a class="nav-item" href="vault.html"><span class="ico">✍️</span><span>Vault</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    const labels = {
+      studies: 'Tracked Chapters',
+      focus: 'Focus Sessions',
+      flashcards: 'Flashcards',
+      mistakes: 'Logged Mistakes',
+      coaching: 'Coaching Lessons',
+      vault: 'Vault Drafts',
+      todos: 'Daily Tasks (All-time)',
+      mocks: 'Mock Scores'
+    };
+
+    let totalBytes = 0;
+    const rows = Object.keys(HUB_KEYS).map(k => {
+      const raw = localStorage.getItem(HUB_KEYS[k]) || '';
+      totalBytes += raw.length * 2;
+      const arr = getData(k, []);
+      return `
+        <div class="stat-row">
+          <span>${labels[k] || k}</span>
+          <strong class="stat-accent">${Array.isArray(arr) ? arr.length : 0}</strong>
+        </div>
+      `;
+    });
+
+    document.getElementById('countsList').innerHTML = rows.join('');
+    document.getElementById('storageKB').textContent = `${(totalBytes / 1024).toFixed(1)} KB used`;
+        document.getElementById('goalInput').value = getDailyGoal();
+        
+  </script>
+</body>
+</html>

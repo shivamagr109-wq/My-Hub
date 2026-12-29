@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coaching Hub — MyHub</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .mode-tab {
+      padding: 10px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-tab.active {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-bottom: 10px;
+      padding-bottom: 2px;
+    }
+    .tab-btn {
+      background: var(--input-bg, rgba(2, 6, 23, 0.55));
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .field, textarea.field {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg, rgba(2, 6, 23, 0.65));
+      color: var(--text);
+      font-size: 0.86rem;
+      margin-bottom: 8px;
+      outline: none;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .lesson-card, .note-card {
+      background: var(--surface-alt, rgba(2, 6, 23, 0.45));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+    .lesson-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .cls-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      background: var(--accent-glow);
+      color: var(--accent);
+      margin-right: 5px;
+    }
+    .lesson-meta { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+    .lesson-note { font-size: 0.8rem; color: var(--text); margin-top: 6px; line-height: 1.45; }
+    .note-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 9px;
+    }
+    .chip-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .chip-btn.primary {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .del-btn { background: none; border: none; color: var(--rose); font-size: 0.88rem; cursor: pointer; flex-shrink: 0; }
+    .upload-box {
+      border: 1px dashed var(--accent);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      text-align: center;
+      background: var(--accent-glow);
+    }
+    .upload-status { font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
+    .hidden { display: none !important; }
+    .empty { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 14px 0; }
+
+    /* Reader Bottom Sheet */
+    .sheet-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 120;
+    }
+    .sheet-overlay.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 84vh;
+      background: var(--surface-solid, #0f172a);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 22px 22px 0 0;
+      padding: 14px 16px 26px;
+      display: flex;
+      flex-direction: column;
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+      margin: 0 auto 12px;
+    }
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .sheet-close {
+      background: rgba(148, 163, 184, 0.14);
+      border: none;
+      color: var(--text);
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .sheet-body {
+      overflow-y: auto;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      padding-right: 4px;
+    }
+
+    @media print {
+      .bottom-nav, .header button, .header a, .no-print, .qa-fab { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .card, .lesson-card, .note-card { border: 1px solid #ccc !important; background: #fff !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <h1>Coaching Hub</h1>
+        <p>Classes 6–12 • Log, Notes &amp; Drive PDFs</p>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="icon-btn" onclick="openGlobalSearch()" title="Global Search">🔎</button>
+        <button class="icon-btn" id="modeToggle" onclick="toggleColorMode()" title="Light / Dark mode">🌙</button>
+        <a class="icon-btn" href="https://drive.google.com/drive/folders/1HO9S2ZFd_WJ313i45_DEDj9mDepOdiAa" target="_blank" style="text-decoration:none;" title="Open Google Drive Folder">📁</a>
+      </div>
+    </div>
+
+    <div class="mode-tabs no-print">
+      <button class="mode-tab active" onclick="switchTab('log', this)">Teaching Log</button>
+      <button class="mode-tab" onclick="switchTab('notes', this)">Notes &amp; PDFs</button>
+    </div>
+
+    <!-- TAB 1: TEACHING LOG -->
+    <div id="tabLog">
+      <div class="card">
+        <div class="grid-2">
+          <div class="countdown-box">
+            <div class="cd-days stat-accent" id="totalLessons">0</div>
+            <div class="cd-label">Total Lessons</div>
+          </div>
+          <div class="countdown-box">
+            <div class="cd-days stat-green" id="teachStreak">0</div>
+            <div class="cd-label">Teaching Day Streak</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <div class="card-title">
+          <span>Log a Lesson</span>
+          <button class="icon-btn" style="padding:4px 8px; font-size:0.68rem;" onclick="downloadCSV('myhub_coaching.csv', ['Date','Class','Subject','Topic','Note'], lessons.map(l=>[l.date,l.cls,l.subject,l.topic,l.note||'']))">CSV</button>
+        </div>
+        <div class="row-2">
+          <select id="logCls" class="field" onchange="populateSubjects('logCls','logSub','logSubCustom')">
+            <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+            <option>Class 9</option><option selected>Class 10</option>
+            <option>Class 11</option><option>Class 12</option>
+          </select>
+          <select id="logSub" class="field" onchange="handleCustomSub(this, 'logSubCustom')"></select>
+        </div>
+        <input type="text" id="logSubCustom" class="field hidden" placeholder="Type custom subject name..." />
+        <input type="text" id="logTopic" class="field" placeholder="Chapter / Topic taught" />
+        <input type="text" id="logNote" class="field" placeholder="Homework / Next step (optional)" />
+        <button class="btn" onclick="addLesson()">+ Save Lesson</button>
+      </div>
+
+      <div class="tabs no-print" id="logClassTabs"></div>
+      <div id="lessonList"></div>
+    </div>
+
+    <!-- TAB 2: TOPIC-WISE NOTES & GOOGLE DRIVE PDFs -->
+    <div id="tabNotes" class="hidden">
+      <div class="card no-print">
+        <div class="card-title">
+          <span>Save Topic Notes / Upload PDF</span>
+          <span style="font-size:0.68rem; color:var(--green);">Drive Connected ●</span>
+        </div>
+        <div class="row-2">
+          <select id="noteCls" class="field" onchange="populateSubjects('noteCls','noteSub','noteSubCustom')">
+            <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+            <option>Class 9</option><option selected>Class 10</option>
+            <option>Class 11</option><option>Class 12</option>
+          </select>
+          <select id="noteSub" class="field" onchange="handleCustomSub(this, 'noteSubCustom')"></select>
+        </div>
+        <input type="text" id="noteSubCustom" class="field hidden" placeholder="Type custom subject name..." />
+        <input type="text" id="noteTopic" class="field" placeholder="Chapter / Topic (creates folder in Drive)" />
+        <textarea id="noteBody" class="field" style="min-height:110px;" placeholder="Write or paste long teaching notes, formulas, Q&A, or explanations here..."></textarea>
+
+        <div class="upload-box">
+          <input type="file" id="pdfInput" accept="application/pdf" style="display:none;" onchange="uploadPDFToDrive(this)" />
+          <button type="button" class="chip-btn primary" onclick="triggerPDFUpload()">⬆ Upload PDF to Nested Drive Folder</button>
+          <div class="upload-status" id="uploadStatus">Saves automatically to: Class → Subject → Topic</div>
+        </div>
+
+        <input type="url" id="notePdfUrl" class="field" placeholder="Google Drive PDF Link (auto-filled on upload, or paste manually)" />
+        <button class="btn" onclick="saveNote()">+ Save Note &amp; PDF Link</button>
+      </div>
+
+      <input type="text" id="noteSearch" class="search-input no-print" placeholder="Search class, subject, topic, or note text..." oninput="renderNotes()" />
+      <div class="tabs no-print" id="noteClassTabs"></div>
+      <div id="noteList"></div>
+    </div>
+  </div>
+
+  <!-- Full Note Reader Sheet -->
+  <div id="readerOverlay" class="sheet-overlay" onclick="if(event.target === this) closeReader()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div>
+          <span id="rdBadge" class="cls-badge">Class</span>
+          <h3 id="rdTitle" style="margin-top:4px; font-size:1rem;">Topic</h3>
+        </div>
+        <button class="sheet-close" onclick="closeReader()">✕</button>
+      </div>
+      <div class="sheet-body" id="rdBody"></div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a class="nav-item" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
+    <a class="nav-item" href="studies.html"><span class="ico">📚</span><span>Studies</span></a>
+    <a class="nav-item" href="revise.html"><span class="ico">🧠</span><span>Revise</span></a>
+    <a class="nav-item active" href="coaching.html"><span class="ico">🎓</span><span>Coach</span></a>
+    <a class="nav-item" href="vault.html"><span class="ico">✍️</span><span>Vault</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    const GAS_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbzN9sWCljP5y6nDxuBrGNYIabCWjVRX8LvVGZ2CEZQ-z7yUEvC8g3m8CzVuaNPwbegS9Q/exec';
+
+    const CLASSES = ['All', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12'];
+
+    const SUBJECTS_BY_CLASS = {
+      'Class 6':  ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer Applications', 'Other...'],
+      'Class 7':  ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer Applications', 'Other...'],
+      'Class 8':  ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer (Java / Python / HTML)', 'Other...'],
+      'Class 9':  ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer (Java / Python)', 'Other...'],
+      'Class 10': ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer (Java / Python)', 'Other...'],
+      'Class 11': ['Accountancy', 'Economics', 'Commerce', 'Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi', 'Computer Science', 'Other...'],
+      'Class 12': ['Accountancy', 'Economics', 'Commerce', 'Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi', 'Computer Science', 'Other...']
+    };
+
+    function populateSubjects(clsId, subId, customId) {
+      const cls = document.getElementById(clsId).value;
+      const list = SUBJECTS_BY_CLASS[cls] || ['General', 'Other...'];
+      const sel = document.getElementById(subId);
+      sel.innerHTML = list.map(s => `<option value="${s}">${s}</option>`).join('');
+      const box = document.getElementById(customId);
+      box.classList.add('hidden');
+      box.value = '';
+    }
+
+    function handleCustomSub(sel, customId) {
+      const box = document.getElementById(customId);
+      const isOther = sel.value === 'Other...';
+      box.classList.toggle('hidden', !isOther);
+      if (isOther) box.focus();
+    }
+
+    function getSubjectVal(subId, customId) {
+      const val = document.getElementById(subId).value;
+      return val === 'Other...' ? document.getElementById(customId).value.trim() : val;
+    }
+
+    let lessons = getData('coaching', []);
+    let notes = getData('coaching_notes', []);
+    let logFilter = 'All';
+    let noteFilter = 'All';
+
+    function switchTab(tab, el) {
+      document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('tabLog').classList.toggle('hidden', tab !== 'log');
+      document.getElementById('tabNotes').classList.toggle('hidden', tab !== 'notes');
+    }
+
+    function buildFilterTabs(containerId, active, fnName) {
+      document.getElementById(containerId).innerHTML = CLASSES.map(c =>
+        `<button class="tab-btn ${active === c ? 'active' : ''}" onclick="${fnName}('${c}')">${c}</button>`
+      ).join('');
+    }
+
+    /* ---------- TEACHING LOG ---------- */
+    function setLogFilter(c) { logFilter = c; renderLessons(); }
+
+    function addLesson() {
+      const cls = document.getElementById('logCls').value;
+      const subject = getSubjectVal('logSub', 'logSubCustom');
+      const topic = document.getElementById('logTopic').value.trim();
+      const note = document.getElementById('logNote').value.trim();
+      if (!subject || !topic) return alert('Please select/enter Subject and Topic.');
+      lessons.unshift({ id: Date.now(), date: getTodayISO(), cls, subject, topic, note });
+      setData('coaching', lessons);
+      document.getElementById('logTopic').value = '';
+      document.getElementById('logNote').value = '';
+      renderLessons();
+    }
+
+    function deleteLesson(id) {
+      if (!confirm('Delete this lesson log?')) return;
+      lessons = lessons.filter(l => l.id !== id);
+      setData('coaching', lessons);
+      renderLessons();
+    }
+
+    function calcTeachStreak() {
+      const dates = new Set(lessons.map(l => l.date));
+      let streak = 0;
+      const d = new Date();
+      while (true) {
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        if (dates.has(iso)) { streak++; d.setDate(d.getDate() - 1); }
+        else break;
+      }
+      return streak;
+    }
+
+    function renderLessons() {
+      buildFilterTabs('logClassTabs', logFilter, 'setLogFilter');
+      document.getElementById('totalLessons').textContent = lessons.length;
+      document.getElementById('teachStreak').textContent = calcTeachStreak();
+      const list = logFilter === 'All' ? lessons : lessons.filter(l => l.cls === logFilter);
+      document.getElementById('lessonList').innerHTML = list.length
+        ? list.map(l => `
+          <div class="lesson-card">
+            <div class="lesson-head">
+              <div>
+                <span class="cls-badge">${l.cls}</span>
+                <strong>${l.subject} — ${l.topic}</strong>
+                <div class="lesson-meta">${l.date}</div>
+              </div>
+              <button class="del-btn" onclick="deleteLesson(${l.id})">✕</button>
+            </div>
+            ${l.note ? `<div class="lesson-note">↳ ${l.note}</div>` : ''}
+          </div>
+        `).join('')
+        : '<div class="empty">No lessons logged yet.</div>';
+    }
+
+    /* ---------- NOTES & GOOGLE DRIVE PDF UPLOAD ---------- */
+    function setNoteFilter(c) { noteFilter = c; renderNotes(); }
+
+    function triggerPDFUpload() {
+      const sub = getSubjectVal('noteSub', 'noteSubCustom');
+      const topic = document.getElementById('noteTopic').value.trim();
+      if (!sub || !topic) return alert('First select/enter Subject and Chapter / Topic so Drive can create the nested folder.');
+      document.getElementById('pdfInput').click();
+    }
+
+    function uploadPDFToDrive(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const cls = document.getElementById('noteCls').value;
+      const subject = getSubjectVal('noteSub', 'noteSubCustom');
+      const topic = document.getElementById('noteTopic').value.trim();
+      const status = document.getElementById('uploadStatus');
+      status.textContent = `Uploading "${file.name}" to ${cls} → ${subject} → ${topic}...`;
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const base64 = String(reader.result).split(',')[1];
+          const res = await fetch(GAS_UPLOAD_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              cls, subject, topic,
+              fileName: file.name,
+              mimeType: file.type || 'application/pdf',
+              base64
+            })
+          });
+          const data = await res.json();
+          if (data && data.ok && data.url) {
+            document.getElementById('notePdfUrl').value = data.url;
+            status.innerHTML = `✅ Uploaded! Saved to <strong>${cls} / ${subject} / ${topic}</strong>`;
+          } else {
+            status.textContent = `❌ Upload error: ${(data && data.error) || 'Unknown error'}`;
+          }
+        } catch (err) {
+          status.textContent = '❌ Network/CORS error. Make sure internet is on and Apps Script is set to "Anyone".';
+        }
+      };
+      reader.readAsDataURL(file);
+      input.value = '';
+    }
+
+    function saveNote() {
+      const cls = document.getElementById('noteCls').value;
+      const subject = getSubjectVal('noteSub', 'noteSubCustom');
+      const topic = document.getElementById('noteTopic').value.trim();
+      const body = document.getElementById('noteBody').value.trim();
+      const pdfUrl = document.getElementById('notePdfUrl').value.trim();
+      if (!subject || !topic) return alert('Please select/enter Subject and Chapter / Topic.');
+      if (!body && !pdfUrl) return alert('Please write a note or attach/upload a PDF.');
+      notes.unshift({ id: Date.now(), date: getTodayISO(), cls, subject, topic, body, pdfUrl });
+      setData('coaching_notes', notes);
+      document.getElementById('noteTopic').value = '';
+      document.getElementById('noteBody').value = '';
+      document.getElementById('notePdfUrl').value = '';
+      document.getElementById('uploadStatus').textContent = 'Saves automatically to: Class → Subject → Topic';
+      renderNotes();
+    }
+
+    function openReader(id) {
+      const n = notes.find(x => x.id === id);
+      if (!n) return;
+      document.getElementById('rdBadge').textContent = `${n.cls} • ${n.subject}`;
+      document.getElementById('rdTitle').textContent = n.topic;
+      document.getElementById('rdBody').textContent = n.body || '(No text note saved — PDF attached.)';
+      document.getElementById('readerOverlay').classList.add('open');
+    }
+
+    function closeReader() { document.getElementById('readerOverlay').classList.remove('open'); }
+
+    function copyNote(id) {
+      const n = notes.find(x => x.id === id);
+      if (!n || !n.body) return;
+      if (navigator.clipboard) navigator.clipboard.writeText(n.body).then(() => alert('Notes copied!'));
+    }
+
+    function deleteNote(id) {
+      if (!confirm('Delete this note entry from MyHub? (The PDF stays safe in Google Drive.)')) return;
+      notes = notes.filter(x => x.id !== id);
+      setData('coaching_notes', notes);
+      renderNotes();
+    }
+
+    function renderNotes() {
+      buildFilterTabs('noteClassTabs', noteFilter, 'setNoteFilter');
+      const q = (document.getElementById('noteSearch').value || '').trim().toLowerCase();
+      const filtered = notes.filter(n => {
+        const matchCls = noteFilter === 'All' || n.cls === noteFilter;
+        const matchQ = !q || `${n.cls} ${n.subject} ${n.topic} ${n.body}`.toLowerCase().includes(q);
+        return matchCls && matchQ;
+      });
+      document.getElementById('noteList').innerHTML = filtered.length
+        ? filtered.map(n => `
+          <div class="note-card">
+            <div class="lesson-head">
+              <div>
+                <span class="cls-badge">${n.cls}</span>
+                <strong>${n.subject} — ${n.topic}</strong>
+                <div class="lesson-meta">${n.date}${n.body ? ` • ${n.body.split(/\s+/).filter(Boolean).length} words` : ''}</div>
+              </div>
+              <button class="del-btn" onclick="deleteNote(${n.id})">✕</button>
+            </div>
+            <div class="note-actions">
+              ${n.body ? `<button class="chip-btn" onclick="openReader(${n.id})">📖 Read Note</button>` : ''}
+              ${n.body ? `<button class="chip-btn" onclick="copyNote(${n.id})">Copy</button>` : ''}
+              ${n.pdfUrl ? `<a class="chip-btn primary" href="${n.pdfUrl}" target="_blank">📄 Open PDF</a>` : ''}
+            </div>
+          </div>
+        `).join('')
+        : '<div class="empty">No notes or PDFs saved yet.</div>';
+    }
+
+    populateSubjects('logCls', 'logSub', 'logSubCustom');
+    populateSubjects('noteCls', 'noteSub', 'noteSubCustom');
+    renderLessons();
+    renderNotes();
+  </script>
+</body>
+</html>
