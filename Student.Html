@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Report — MyHub</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    .field {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg, rgba(2, 6, 23, 0.65));
+      color: var(--text);
+      font-size: 0.86rem;
+      margin-bottom: 8px;
+      outline: none;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-bottom: 10px;
+      padding-bottom: 2px;
+    }
+    .tab-btn {
+      background: var(--input-bg, rgba(2, 6, 23, 0.55));
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .test-card {
+      background: var(--surface-alt, rgba(2, 6, 23, 0.45));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+    .test-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .score-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--accent-glow);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .score-badge.weak {
+      background: rgba(244, 63, 94, 0.16);
+      color: var(--rose, #fb7185);
+    }
+    .cls-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      background: var(--accent-glow);
+      color: var(--accent);
+      margin-right: 5px;
+    }
+    .meta { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
+    .note-text { font-size: 0.8rem; color: var(--text); margin-top: 6px; line-height: 1.45; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+    .chip-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip-btn.primary {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .del-btn { background: none; border: none; color: var(--rose); font-size: 0.88rem; cursor: pointer; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .stat-box {
+      background: var(--surface-alt, rgba(2, 6, 23, 0.45));
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+    .stat-val { font-size: 1rem; font-weight: 800; color: var(--accent); }
+    .stat-lbl { font-size: 0.64rem; color: var(--muted); margin-top: 2px; }
+    .empty { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 14px 0; }
+    .hidden { display: none !important; }
+
+    @media print {
+      .no-print, .bottom-nav, .header button, .header a { display: none !important; }
+      body { background: #fff !important; color: #000 !important; }
+      .card, .test-card, .stat-box { border: 1px solid #ccc !important; background: #fff !important; color: #000 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">
+        <h1 id="stuTitle">Student</h1>
+        <p id="stuSubtitle">Test History &amp; Performance</p>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="icon-btn no-print" onclick="window.print()" title="Print Report Card">🖨</button>
+        <a class="icon-btn no-print" href="coaching.html?tab=marks" style="text-decoration:none;" title="Back to Marks">←</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-val" id="stTests">0</div><div class="stat-lbl">Tests</div></div>
+        <div class="stat-box"><div class="stat-val" id="stAvg">0%</div><div class="stat-lbl">Average</div></div>
+        <div class="stat-box"><div class="stat-val" id="stBest">0%</div><div class="stat-lbl">Best</div></div>
+        <div class="stat-box"><div class="stat-val" id="stWeak" style="color:var(--rose,#fb7185);">0</div><div class="stat-lbl">Weak &lt;60%</div></div>
+      </div>
+    </div>
+
+    <div class="card no-print">
+      <div class="card-title">
+        <span>Add Test Score for <span id="addForName">Student</span></span>
+      </div>
+      <div class="row-2">
+        <input type="text" id="newSubject" class="field" placeholder="Subject (e.g., Mathematics)" />
+        <input type="text" id="newChapter" class="field" placeholder="Chapter / Test Name" />
+      </div>
+      <div class="row-2">
+        <input type="number" id="newScored" class="field" placeholder="Marks Scored" step="0.5" min="0" />
+        <input type="number" id="newOutOf" class="field" placeholder="Out of" step="0.5" min="1" />
+      </div>
+      <input type="text" id="newNote" class="field" placeholder="Remarks / weak area (optional)" />
+      <button class="btn" onclick="addTestScore()">+ Save Score</button>
+    </div>
+
+    <div class="tabs no-print" id="subjectTabs"></div>
+    <div id="testList"></div>
+  </div>
+
+  <nav class="bottom-nav no-print">
+    <a class="nav-item" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
+    <a class="nav-item" href="studies.html"><span class="ico">📚</span><span>Studies</span></a>
+    <a class="nav-item" href="revise.html"><span class="ico">🧠</span><span>Revise</span></a>
+    <a class="nav-item active" href="coaching.html?tab=marks"><span class="ico">🎓</span><span>Coach</span></a>
+    <a class="nav-item" href="vault.html"><span class="ico">✍️</span><span>Vault</span></a>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const studentName = (params.get('name') || '').trim();
+    let allMarks = getData('coaching_marks', []);
+    let subFilter = 'All';
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function studentKey(name) { return String(name || '').trim().toLowerCase(); }
+
+    function getStudentTests() {
+      return allMarks.filter(m => studentKey(m.student) === studentKey(studentName));
+    }
+
+    function getStudentClass() {
+      const tests = getStudentTests();
+      return tests.length ? tests[0].cls : 'Class';
+    }
+
+    function setSubFilter(s) { subFilter = s; render(); }
+
+    function addTestScore() {
+      if (!studentName) return alert('Missing student name.');
+      const subject = document.getElementById('newSubject').value.trim();
+      const chapter = document.getElementById('newChapter').value.trim();
+      const scored = parseFloat(document.getElementById('newScored').value);
+      const outOf = parseFloat(document.getElementById('newOutOf').value);
+      const note = document.getElementById('newNote').value.trim();
+      if (!subject || !chapter) return alert('Please enter Subject and Chapter / Test Name.');
+      if (isNaN(scored) || isNaN(outOf) || outOf <= 0 || scored < 0 || scored > outOf) {
+        return alert('Please enter valid Marks Scored and Out of values.');
+      }
+      allMarks.unshift({
+        id: Date.now(),
+        date: getTodayISO(),
+        student: studentName,
+        cls: getStudentClass(),
+        subject, chapter, scored, outOf, note
+      });
+      setData('coaching_marks', allMarks);
+      document.getElementById('newChapter').value = '';
+      document.getElementById('newScored').value = '';
+      document.getElementById('newNote').value = '';
+      render();
+    }
+
+    function deleteTest(id) {
+      if (!confirm('Delete this test score?')) return;
+      allMarks = allMarks.filter(m => m.id !== id);
+      setData('coaching_marks', allMarks);
+      render();
+    }
+
+    function copyTestWhatsApp(id) {
+      const t = allMarks.find(m => m.id === id);
+      if (!t) return;
+      const pct = Math.round((t.scored / t.outOf) * 100);
+      const msg = [
+        `*Test Result — ${t.student}* (${t.cls})`,
+        `Subject: ${t.subject}`,
+        `Chapter: ${t.chapter}`,
+        `Score: ${t.scored}/${t.outOf} (${pct}%)`,
+        t.note ? `Remarks: ${t.note}` : ''
+      ].filter(Boolean).join('\n');
+      if (navigator.clipboard) navigator.clipboard.writeText(msg).then(() => alert('Result copied for WhatsApp!'));
+    }
+
+    function render() {
+      const tests = getStudentTests();
+      document.getElementById('stuTitle').textContent = studentName || 'Unknown Student';
+      document.getElementById('addForName').textContent = studentName || 'Student';
+      document.getElementById('stuSubtitle').textContent = `${getStudentClass()} • ${tests.length} test${tests.length === 1 ? '' : 's'} recorded`;
+
+      const totalScored = tests.reduce((s, t) => s + Number(t.scored), 0);
+      const totalOut = tests.reduce((s, t) => s + Number(t.outOf), 0);
+      const avg = totalOut > 0 ? Math.round((totalScored / totalOut) * 100) : 0;
+      const best = tests.length ? Math.max(...tests.map(t => Math.round((t.scored / t.outOf) * 100))) : 0;
+      const weak = tests.filter(t => (t.scored / t.outOf) * 100 < 60).length;
+
+      document.getElementById('stTests').textContent = tests.length;
+      document.getElementById('stAvg').textContent = `${avg}%`;
+      document.getElementById('stBest').textContent = `${best}%`;
+      document.getElementById('stWeak').textContent = weak;
+
+      const subjects = ['All', ...new Set(tests.map(t => t.subject))];
+      document.getElementById('subjectTabs').innerHTML = subjects.map(s =>
+        `<button class="tab-btn ${subFilter === s ? 'active' : ''}" onclick="setSubFilter('${s.replace(/'/g, "\\'")}')">${escapeHtml(s)}</button>`
+      ).join('');
+
+      const list = subFilter === 'All' ? tests : tests.filter(t => t.subject === subFilter);
+      document.getElementById('testList').innerHTML = list.length
+        ? list.map(t => {
+            const pct = Math.round((t.scored / t.outOf) * 100);
+            const isWeak = pct < 60;
+            return `
+              <div class="test-card">
+                <div class="test-head">
+                  <div>
+                    <span class="cls-badge">${escapeHtml(t.subject)}</span>
+                    <strong>${escapeHtml(t.chapter)}</strong>
+                    <div class="meta">${t.date}</div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <span class="score-badge ${isWeak ? 'weak' : ''}">${t.scored}/${t.outOf} (${pct}%)</span>
+                    <button class="del-btn no-print" onclick="deleteTest(${t.id})">✕</button>
+                  </div>
+                </div>
+                ${t.note ? `<div class="note-text">↳ ${escapeHtml(t.note)}</div>` : ''}
+                <div class="actions no-print">
+                  <button class="chip-btn primary" onclick="copyTestWhatsApp(${t.id})">WhatsApp Result</button>
+                </div>
+              </div>
+            `;
+          }).join('')
+        : '<div class="empty">No tests logged for this student yet.</div>';
+    }
+
+    render();
+  </script>
+</body>
+</html>
