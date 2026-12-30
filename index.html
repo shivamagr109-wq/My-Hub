@@ -49,6 +49,12 @@
         <button class="icon-btn" onclick="exportBackupJSON()">Export<span class="backup-dot"></span></button>
         <a href="settings.html" class="icon-btn" style="text-decoration:none;" title="Settings">⚙️</a>
       </div>
+      <div style="display:flex; gap:8px; margin-top:10px;">
+  <button type="button" class="btn-ghost" style="flex:1;" onclick="exportMyHubBackup()">⬇ Backup JSON</button>
+  <button type="button" class="btn-ghost" style="flex:1;" onclick="document.getElementById('myhubRestoreInput').click()">⬆ Restore JSON</button>
+  <input type="file" id="myhubRestoreInput" accept=".json,application/json" style="display:none;" onchange="importMyHubBackup(this)" />
+      </div>
+      
     </div>
 
     <input type="text" id="globalSearch" class="search-bar" placeholder="Filter today's tasks..." oninput="renderTodos()" />
