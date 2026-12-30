@@ -453,3 +453,40 @@ const HUB_KEYS = {
   mocks: 'myhub_mocks_v1'
 };
 
+/* ---------- ONE-TAP JSON BACKUP & RESTORE ---------- */
+function exportMyHubBackup() {
+  const backup = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    backup[key] = localStorage.getItem(key);
+  }
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  const today = new Date().toISOString().slice(0, 10);
+  a.href = URL.createObjectURL(blob);
+  a.download = `MyHub_Backup_${today}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importMyHubBackup(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data || typeof data !== 'object') throw new Error('Invalid file');
+      if (!confirm(`Restore ${Object.keys(data).length} saved items? This will overwrite current data on this device.`)) return;
+      Object.entries(data).forEach(([k, v]) => {
+        if (typeof v === 'string') localStorage.setItem(k, v);
+      });
+      alert('Backup restored! Reloading...');
+      location.reload();
+    } catch (err) {
+      alert('Could not read backup file. Make sure it is a valid MyHub .json backup.');
+    }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
