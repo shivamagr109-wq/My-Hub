@@ -450,16 +450,18 @@
         remainingSec--;
         document.getElementById('timerDisplay').textContent = formatClock(remainingSec);
         if (remainingSec <= 0) {
-          stopTimer();
-          if (selectedMins >= 15) {
-            saveSession(selectedMins);
-            alert(`Session complete! Logged ${selectedMins} min.`);
-          } else {
-            alert('Break over! Back to study.');
-          }
-          remainingSec = selectedMins * 60;
-          document.getElementById('timerDisplay').textContent = formatClock(remainingSec);
-        }
+  stopTimer();
+  playTimerAlert();
+  if (selectedMins >= 15) {
+    saveSession(selectedMins);
+    alert(`Session complete! Logged ${selectedMins} min.`);
+  } else {
+    alert('Break over! Back to study.');
+  }
+  remainingSec = selectedMins * 60;
+  document.getElementById('timerDisplay').textContent = formatClock(remainingSec);
+}
+
       }, 1000);
     }
 
@@ -469,7 +471,22 @@
       document.getElementById('timerDisplay').textContent = formatClock(remainingSec);
     }
 
-    function logManual() { saveSession(selectedMins); }
+    function logManual() {
+  const presetSec = selectedMins * 60;
+  const elapsedSec = Math.max(0, presetSec - remainingSec);
+  const elapsedMins = Math.round(elapsedSec / 60);
+
+  if (elapsedMins <= 0) {
+    if (confirm(`Timer hasn't run yet. Log full ${selectedMins} min instead?`)) {
+      saveSession(selectedMins);
+    }
+    return;
+  }
+
+  saveSession(elapsedMins);
+  alert(`Logged ${elapsedMins} min (elapsed time).`);
+  resetTimer();
+}
 
     function saveSession(minutes) {
       logs.unshift({
