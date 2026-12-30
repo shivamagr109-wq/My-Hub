@@ -235,6 +235,20 @@
         <button class="btn-ghost" onclick="resetTimer()">Reset</button>
       </div>
       <button class="btn-ghost" style="width:100%; margin-top:8px;" onclick="logManual()">+ Log Current Duration Now</button>
+            <div style="display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap;">
+        <select id="timerSoundSelect" style="flex:1; padding:9px 10px; border-radius:10px; border:1px solid var(--border); background:var(--input-bg, rgba(2,6,23,0.65)); color:var(--text); font-size:0.84rem;" onchange="saveSoundPref()">
+          <option value="chime">🔔 Soft Chime</option>
+          <option value="bell">🛎️ Temple Bell</option>
+          <option value="alarm">⏰ Classic Alarm</option>
+          <option value="beep">📟 Double Beep</option>
+          <option value="custom">🎵 Custom Audio File</option>
+          <option value="silent">🔇 Silent</option>
+        </select>
+        <button type="button" class="btn-ghost" style="padding:8px 12px; font-size:0.8rem;" onclick="playTimerAlert()">▶ Test</button>
+        <button type="button" class="btn-ghost" style="padding:8px 12px; font-size:0.8rem;" onclick="document.getElementById('customSoundInput').click()">📁 Audio</button>
+        <input type="file" id="customSoundInput" accept="audio/*" style="display:none;" onchange="loadCustomSound(this)" />
+      </div>
+
     </div>
 
     <div class="card">
@@ -562,6 +576,95 @@
         </div>
       `).join('');
     }
+    /* ---------- TIMER SOUND / RINGTONE MANAGER ---------- */
+    const SOUND_PREF_KEY = 'myhub_timer_sound';
+    const CUSTOM_AUDIO_KEY = 'myhub_timer_custom_audio';
+
+    function initSoundPref() {
+      const saved = localStorage.getItem(SOUND_PREF_KEY) || 'chime';
+      const sel = document.getElementById('timerSoundSelect');
+      if (sel) sel.value = saved;
+    }
+
+    function saveSoundPref() {
+      const sel = document.getElementById('timerSoundSelect');
+      if (sel) localStorage.setItem(SOUND_PREF_KEY, sel.value);
+    }
+
+    function loadCustomSound(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        alert('Please pick a short audio file under 2 MB so it fits in browser storage.');
+        input.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        localStorage.setItem(CUSTOM_AUDIO_KEY, reader.result);
+        const sel = document.getElementById('timerSoundSelect');
+        if (sel) sel.value = 'custom';
+        saveSoundPref();
+        playTimerAlert();
+      };
+      reader.readAsDataURL(file);
+      input.value = '';
+    }
+
+    function playTone(freq, startOffset, duration, type = 'sine', volume = 0.25) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!window._myHubAudioCtx) window._myHubAudioCtx = new AudioCtx();
+      const ctx = window._myHubAudioCtx;
+      if (ctx.state === 'suspended') ctx.resume();
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+      gain.gain.setValueAtTime(volume, ctx.currentTime + startOffset);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + startOffset);
+      osc.stop(ctx.currentTime + startOffset + duration);
+    }
+
+    function playTimerAlert() {
+      const mode = localStorage.getItem(SOUND_PREF_KEY) || 'chime';
+      if (mode === 'silent') return;
+
+      if (mode === 'custom') {
+        const dataUrl = localStorage.getItem(CUSTOM_AUDIO_KEY);
+        if (dataUrl) {
+          const audio = new Audio(dataUrl);
+          audio.play().catch(() => {});
+          return;
+        }
+      }
+
+      if (mode === 'chime') {
+        playTone(523.25, 0.0, 0.45, 'sine', 0.25);
+        playTone(659.25, 0.25, 0.45, 'sine', 0.25);
+        playTone(783.99, 0.5, 0.75, 'sine', 0.25);
+      } else if (mode === 'bell') {
+        playTone(440, 0.0, 1.4, 'sine', 0.3);
+        playTone(880, 0.0, 0.9, 'triangle', 0.12);
+      } else if (mode === 'alarm') {
+        for (let i = 0; i < 4; i++) {
+          playTone(880, i * 0.28, 0.14, 'square', 0.18);
+          playTone(660, i * 0.28 + 0.14, 0.1, 'square', 0.14);
+        }
+      } else if (mode === 'beep') {
+        playTone(900, 0.0, 0.18, 'sine', 0.25);
+        playTone(900, 0.26, 0.18, 'sine', 0.25);
+      }
+
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+
+    initSoundPref();
 
     render();
   </script>
