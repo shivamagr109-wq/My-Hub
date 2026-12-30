@@ -49,11 +49,6 @@
         <button class="icon-btn" onclick="exportBackupJSON()">Export<span class="backup-dot"></span></button>
         <a href="settings.html" class="icon-btn" style="text-decoration:none;" title="Settings">⚙️</a>
       </div>
-      <div style="display:flex; gap:8px; margin-top:10px;">
-  <button type="button" class="btn-ghost" style="flex:1;" onclick="exportMyHubBackup()">⬇ Backup JSON</button>
-  <button type="button" class="btn-ghost" style="flex:1;" onclick="document.getElementById('myhubRestoreInput').click()">⬆ Restore JSON</button>
-  <input type="file" id="myhubRestoreInput" accept=".json,application/json" style="display:none;" onchange="importMyHubBackup(this)" />
-      </div>
       
     </div>
 
@@ -148,6 +143,14 @@
       <span class="version-pill">MyHub v3.5</span>
     </div>
   </div>
+<div class="card" style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px;">
+  <span style="font-size:0.74rem; color:var(--muted); font-weight:600;">Data Backup</span>
+  <div style="display:flex; gap:6px;">
+    <button type="button" class="tab-btn" style="padding:6px 10px; font-size:0.74rem;" onclick="exportMyHubBackup()">⬇ Backup</button>
+    <button type="button" class="tab-btn" style="padding:6px 10px; font-size:0.74rem;" onclick="document.getElementById('myhubRestoreInput').click()">⬆ Restore</button>
+  </div>
+  <input type="file" id="myhubRestoreInput" accept=".json,application/json" style="display:none;" onchange="importMyHubBackup(this)" />
+</div>
 
   <nav class="bottom-nav">
     <a class="nav-item active" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
