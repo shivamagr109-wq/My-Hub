@@ -1,4 +1,4 @@
-const CACHE_NAME = 'myhub-v4';
+const CACHE_NAME = 'myhub-v5';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
