@@ -1,21 +1,42 @@
-
-
 const THEME_KEY = 'myhub_theme_v1';
 const MODE_KEY = 'myhub_color_mode';
 const BACKUP_TS_KEY = 'myhub_last_backup_ts';
 const DAILY_GOAL_KEY = 'myhub_daily_goal_hrs';
 
 const THEMES = {
-  cyan:    { accent: '#38bdf8', glow: 'rgba(56, 189, 248, 0.22)' },
-  emerald: { accent: '#34d399', glow: 'rgba(52, 211, 153, 0.22)' },
-  violet:  { accent: '#a78bfa', glow: 'rgba(167, 139, 250, 0.22)' },
-  amber:   { accent: '#fbbf24', glow: 'rgba(251, 191, 36, 0.22)' }
+  cyan: {
+    accent: '#38bdf8',
+    accent2: '#818cf8',
+    glow: 'rgba(56, 189, 248, 0.24)',
+    bgTint: 'radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.14), transparent 48%), radial-gradient(circle at 90% 100%, rgba(129, 140, 248, 0.12), transparent 50%)'
+  },
+  emerald: {
+    accent: '#34d399',
+    accent2: '#2dd4bf',
+    glow: 'rgba(52, 211, 153, 0.24)',
+    bgTint: 'radial-gradient(circle at 15% 0%, rgba(52, 211, 153, 0.14), transparent 48%), radial-gradient(circle at 90% 100%, rgba(45, 212, 191, 0.10), transparent 50%)'
+  },
+  violet: {
+    accent: '#a78bfa',
+    accent2: '#f472b6',
+    glow: 'rgba(167, 139, 250, 0.26)',
+    bgTint: 'radial-gradient(circle at 15% 0%, rgba(167, 139, 250, 0.16), transparent 48%), radial-gradient(circle at 90% 100%, rgba(244, 114, 182, 0.10), transparent 50%)'
+  },
+  amber: {
+    accent: '#fbbf24',
+    accent2: '#fb923c',
+    glow: 'rgba(251, 191, 36, 0.24)',
+    bgTint: 'radial-gradient(circle at 15% 0%, rgba(251, 191, 36, 0.14), transparent 48%), radial-gradient(circle at 90% 100%, rgba(251, 146, 60, 0.10), transparent 50%)'
+  }
 };
 
 function applyTheme(name) {
   const t = THEMES[name] || THEMES.cyan;
-  document.documentElement.style.setProperty('--accent', t.accent);
-  document.documentElement.style.setProperty('--accent-glow', t.glow);
+  const root = document.documentElement.style;
+  root.setProperty('--accent', t.accent);
+  root.setProperty('--accent-2', t.accent2);
+  root.setProperty('--accent-glow', t.glow);
+  root.setProperty('--bg-tint', t.bgTint);
   localStorage.setItem(THEME_KEY, THEMES[name] ? name : 'cyan');
 }
 
