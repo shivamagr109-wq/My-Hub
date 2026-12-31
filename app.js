@@ -412,18 +412,125 @@ function submitQuickAdd() {
   location.reload();
 }
 
+const FAB_POS_KEY = 'myhub_fab_pos_v1';
+
+function makeFabDraggable(fab) {
+  const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
+
+  const applyPos = (left, top) => {
+    const w = fab.offsetWidth || 52;
+    const h = fab.offsetHeight || 52;
+    const x = clamp(left, 8, window.innerWidth - w - 8);
+    const y = clamp(top, 8, window.innerHeight - h - 8);
+    fab.style.left = `${x}px`;
+    fab.style.top = `${y}px`;
+    fab.style.right = 'auto';
+    fab.style.bottom = 'auto';
+    return { x, y };
+  };
+
+  // Restore saved position if one exists
+  try {
+    const saved = JSON.parse(localStorage.getItem(FAB_POS_KEY) || 'null');
+    if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+      requestAnimationFrame(() => applyPos(saved.x, saved.y));
+    }
+  } catch {}
+
+  let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+  let dragging = false, moved = false;
+
+  const onStart = (clientX, clientY) => {
+    const rect = fab.getBoundingClientRect();
+    startX = clientX;
+    startY = clientY;
+    origLeft = rect.left;
+    origTop = rect.top;
+    dragging = true;
+    moved = false;
+    fab.style.transition = 'none';
+  };
+
+  const onMove = (clientX, clientY) => {
+    if (!dragging) return;
+    const dx = clientX - startX;
+    const dy = clientY - startY;
+    if (!moved && Math.hypot(dx, dy) > 6) moved = true;
+    if (moved) applyPos(origLeft + dx, origTop + dy);
+  };
+
+  const onEnd = () => {
+    if (!dragging) return;
+    dragging = false;
+    fab.style.transition = '';
+    if (moved) {
+      const rect = fab.getBoundingClientRect();
+      localStorage.setItem(FAB_POS_KEY, JSON.stringify({ x: Math.round(rect.left), y: Math.round(rect.top) }));
+    }
+  };
+
+  // Touch support (Poco phone / Acer tablet)
+  fab.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    if (t) onStart(t.clientX, t.clientY);
+  }, { passive: true });
+
+  fab.addEventListener('touchmove', (e) => {
+    if (!dragging) return;
+    const t = e.touches[0];
+    if (t) {
+      onMove(t.clientX, t.clientY);
+      if (moved) e.preventDefault();
+    }
+  }, { passive: false });
+
+  fab.addEventListener('touchend', onEnd);
+
+  // Mouse support
+  fab.addEventListener('mousedown', (e) => {
+    onStart(e.clientX, e.clientY);
+    const mm = (ev) => onMove(ev.clientX, ev.clientY);
+    const mu = () => {
+      onEnd();
+      window.removeEventListener('mousemove', mm);
+      window.removeEventListener('mouseup', mu);
+    };
+    window.addEventListener('mousemove', mm);
+    window.addEventListener('mouseup', mu);
+  });
+
+  // Only open Quick Add if it was a tap, not a drag
+  fab.addEventListener('click', (e) => {
+    if (moved) {
+      e.preventDefault();
+      e.stopPropagation();
+      moved = false;
+      return;
+    }
+    openQuickAdd();
+  });
+
+  // Keep button inside viewport when rotating tablet/phone
+  window.addEventListener('resize', () => {
+    const rect = fab.getBoundingClientRect();
+    applyPos(rect.left, rect.top);
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   updateBackupBadges();
   if (!document.getElementById('qaFab')) {
     const fab = document.createElement('button');
     fab.id = 'qaFab';
     fab.className = 'qa-fab';
-    fab.title = 'Quick Add';
+    fab.title = 'Quick Add (drag to move)';
     fab.textContent = '+';
-    fab.onclick = openQuickAdd;
+    fab.style.touchAction = 'none';
     document.body.appendChild(fab);
+    makeFabDraggable(fab);
   }
 });
+
 
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
