@@ -548,7 +548,7 @@ async function restoreFromCloud() {
   }
 }
 
-}
+
 
 function importMyHubBackup(input) {
   const file = input.files && input.files[0];
