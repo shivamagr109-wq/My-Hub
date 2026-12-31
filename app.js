@@ -219,12 +219,27 @@ function exportBackupJSON() {
   updateBackupBadges();
 }
 
+function getLastBackupText() {
+  const ts = parseInt(localStorage.getItem(BACKUP_TS_KEY) || '0', 10);
+  if (!ts) return 'Not backed up yet';
+  const days = Math.floor((Date.now() - ts) / (1000 * 60 * 60 * 24));
+  if (days === 0) return 'Saved today';
+  if (days === 1) return 'Saved yesterday';
+  return days >= 7 ? `Saved ${days}d ago (due)` : `Saved ${days}d ago`;
+}
+
 function updateBackupBadges() {
   const due = isBackupDue();
   document.querySelectorAll('.backup-dot').forEach(el => {
     el.style.display = due ? 'inline-block' : 'none';
   });
+  const el = document.getElementById('lastBackupBadge');
+  if (el) {
+    el.textContent = getLastBackupText();
+    el.style.color = due ? 'var(--rose, #fb7185)' : 'var(--green, #34d399)';
+  }
 }
+
 
 function triggerImportJSON() {
   const input = document.createElement('input');
