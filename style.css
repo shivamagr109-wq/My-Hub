@@ -492,37 +492,25 @@ body {
   color: #0f172a !important;
 }
 
-/* Force "MyHub" title to be bold & readable in Light Mode */
-[data-mode="light"] header *,
-[data-mode="light"] .topbar *,
-[data-mode="light"] .app-header * {
-  -webkit-text-fill-color: initial;
-}
-
-[data-mode="light"] header h1,
-[data-mode="light"] header h2,
-[data-mode="light"] header a,
-[data-mode="light"] .header-title,
-[data-mode="light"] .brand,
-[data-mode="light"] .logo,
-[data-mode="light"] .title,
-[data-mode="light"] .app-title {
-  background: linear-gradient(135deg, #0f172a 20%, var(--accent)) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  -webkit-text-fill-color: transparent !important;
+[data-mode="light"] h1,
+[data-mode="light"] h1 span,
+[data-mode="light"] .page-title,
+[data-mode="light"] .hero-title,
+[data-mode="light"] .top-title,
+[data-mode="light"] .nav-title {
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: #0f172a !important;
   color: #0f172a !important;
-  font-weight: 800 !important;
 }
 
-/* Give cards crisp white glass + soft shadow instead of looking flat */
-[data-mode="light"] .card,
-[data-mode="light"] .backup-bar,
-[data-mode="light"] .sheet-card {
-  background: rgba(255, 255, 255, 0.88) !important;
-  border-color: rgba(15, 23, 42, 0.09) !important;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+[data-mode="light"] h1 span:last-child,
+[data-mode="light"] h1 strong {
+  -webkit-text-fill-color: var(--accent) !important;
+  color: var(--accent) !important;
 }
+
 
 /* Make ghost/secondary pills clearly visible in light mode */
 [data-mode="light"] .pill-btn.ghost,
