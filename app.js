@@ -412,6 +412,7 @@ function submitQuickAdd() {
   location.reload();
 }
 
+const FAB_POS_KEY = 'myhub_fab_pos_v1';
 
 function makeFabDraggable(fab) {
   const getSlots = () => {
@@ -555,93 +556,6 @@ function makeFabDraggable(fab) {
 }
 
 
-  // Restore saved position if one exists
-  try {
-    const saved = JSON.parse(localStorage.getItem(FAB_POS_KEY) || 'null');
-    if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
-      requestAnimationFrame(() => applyPos(saved.x, saved.y));
-    }
-  } catch {}
-
-  let startX = 0, startY = 0, origLeft = 0, origTop = 0;
-  let dragging = false, moved = false;
-
-  const onStart = (clientX, clientY) => {
-    const rect = fab.getBoundingClientRect();
-    startX = clientX;
-    startY = clientY;
-    origLeft = rect.left;
-    origTop = rect.top;
-    dragging = true;
-    moved = false;
-    fab.style.transition = 'none';
-  };
-
-  const onMove = (clientX, clientY) => {
-    if (!dragging) return;
-    const dx = clientX - startX;
-    const dy = clientY - startY;
-    if (!moved && Math.hypot(dx, dy) > 6) moved = true;
-    if (moved) applyPos(origLeft + dx, origTop + dy);
-  };
-
-  const onEnd = () => {
-    if (!dragging) return;
-    dragging = false;
-    fab.style.transition = '';
-    if (moved) {
-      const rect = fab.getBoundingClientRect();
-      localStorage.setItem(FAB_POS_KEY, JSON.stringify({ x: Math.round(rect.left), y: Math.round(rect.top) }));
-    }
-  };
-
-  // Touch support (Poco phone / Acer tablet)
-  fab.addEventListener('touchstart', (e) => {
-    const t = e.touches[0];
-    if (t) onStart(t.clientX, t.clientY);
-  }, { passive: true });
-
-  fab.addEventListener('touchmove', (e) => {
-    if (!dragging) return;
-    const t = e.touches[0];
-    if (t) {
-      onMove(t.clientX, t.clientY);
-      if (moved) e.preventDefault();
-    }
-  }, { passive: false });
-
-  fab.addEventListener('touchend', onEnd);
-
-  // Mouse support
-  fab.addEventListener('mousedown', (e) => {
-    onStart(e.clientX, e.clientY);
-    const mm = (ev) => onMove(ev.clientX, ev.clientY);
-    const mu = () => {
-      onEnd();
-      window.removeEventListener('mousemove', mm);
-      window.removeEventListener('mouseup', mu);
-    };
-    window.addEventListener('mousemove', mm);
-    window.addEventListener('mouseup', mu);
-  });
-
-  // Only open Quick Add if it was a tap, not a drag
-  fab.addEventListener('click', (e) => {
-    if (moved) {
-      e.preventDefault();
-      e.stopPropagation();
-      moved = false;
-      return;
-    }
-    openQuickAdd();
-  });
-
-  // Keep button inside viewport when rotating tablet/phone
-  window.addEventListener('resize', () => {
-    const rect = fab.getBoundingClientRect();
-    applyPos(rect.left, rect.top);
-  });
-}
 
 document.addEventListener('DOMContentLoaded', () => {
   updateBackupBadges();
