@@ -146,11 +146,29 @@
 <div class="card" style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px;">
   <span style="font-size:0.74rem; color:var(--muted); font-weight:600;">Data Backup</span>
   <div style="display:flex; gap:6px;">
-    <button type="button" class="tab-btn" style="padding:6px 10px; font-size:0.74rem;" onclick="exportMyHubBackup()">⬇ Backup</button>
-    <button type="button" class="tab-btn" style="padding:6px 10px; font-size:0.74rem;" onclick="document.getElementById('myhubRestoreInput').click()">⬆ Restore</button>
+    <button type="button" class="tab-btn" style="padding:6px 10px; font-size:0.74rem;" onclick="exportMyHubBackup()">☁ Backup</button>
+    <button type="button" class="tab-btn" style="padding:6px 10px; font-size:0.74rem;" onclick="openRestoreOptions()">⬇ Restore</button>
   </div>
   <input type="file" id="myhubRestoreInput" accept=".json,application/json" style="display:none;" onchange="importMyHubBackup(this)" />
 </div>
+
+<!-- 2-Option Restore Bottom Sheet -->
+<div id="restoreSheetOverlay" style="position:fixed; inset:0; background:rgba(2,6,23,0.78); backdrop-filter:blur(6px); display:none; align-items:flex-end; justify-content:center; z-index:120;" onclick="if(event.target===this) closeRestoreOptions()">
+  <div style="width:100%; max-width:480px; background:var(--surface-solid,#0f172a); border:1px solid var(--border); border-bottom:none; border-radius:22px 22px 0 0; padding:16px 16px 26px;">
+    <div style="width:40px; height:4px; background:rgba(148,163,184,0.35); border-radius:999px; margin:0 auto 12px;"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <h3 style="font-size:1rem; font-weight:700;">Restore MyHub Data</h3>
+      <button type="button" onclick="closeRestoreOptions()" style="background:rgba(148,163,184,0.14); border:none; color:var(--text); width:30px; height:30px; border-radius:999px; cursor:pointer;">✕</button>
+    </div>
+    <button type="button" class="btn" style="width:100%; margin-bottom:8px;" onclick="closeRestoreOptions(); restoreFromCloud();">
+      ☁ Restore from Cloud (Latest)
+    </button>
+    <button type="button" class="btn-ghost" style="width:100%;" onclick="closeRestoreOptions(); document.getElementById('myhubRestoreInput').click();">
+      📱 Restore from Device (.json)
+    </button>
+  </div>
+</div>
+
 
   <nav class="bottom-nav">
     <a class="nav-item active" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
