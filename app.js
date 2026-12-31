@@ -415,19 +415,146 @@ function submitQuickAdd() {
 const FAB_POS_KEY = 'myhub_fab_pos_v1';
 
 function makeFabDraggable(fab) {
-  const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
-
-  const applyPos = (left, top) => {
+  const getSlots = () => {
     const w = fab.offsetWidth || 52;
     const h = fab.offsetHeight || 52;
-    const x = clamp(left, 8, window.innerWidth - w - 8);
-    const y = clamp(top, 8, window.innerHeight - h - 8);
-    fab.style.left = `${x}px`;
-    fab.style.top = `${y}px`;
+    const padX = 12;
+    const minY = 76;                                  // below top header
+    const maxY = window.innerHeight - h - 84;         // above bottom nav bar
+    const step = (maxY - minY) / 3;                   // 4 evenly spaced rows
+
+    const slots = [];
+    for (let i = 0; i < 4; i++) {
+      const y = Math.round(minY + step * i);
+      slots.push({ side: 'left', row: i, x: padX, y });
+      slots.push({ side: 'right', row: i, x: Math.round(window.innerWidth - w - padX), y });
+    }
+    return slots;
+  };
+
+  const applySlot = (side, row, animate = true) => {
+    const slots = getSlots();
+    const target = slots.find(s => s.side === side && s.row === row) || slots[slots.length - 1];
+    fab.style.transition = animate ? 'left 0.22s ease, top 0.22s ease' : 'none';
+    fab.style.left = `${target.x}px`;
+    fab.style.top = `${target.y}px`;
     fab.style.right = 'auto';
     fab.style.bottom = 'auto';
-    return { x, y };
+    return target;
   };
+
+  const findNearestSlot = (centerX, centerY) => {
+    const w = fab.offsetWidth || 52;
+    const h = fab.offsetHeight || 52;
+    const slots = getSlots();
+    let best = slots[0];
+    let bestDist = Infinity;
+    for (const s of slots) {
+      const dist = Math.hypot((s.x + w / 2) - centerX, (s.y + h / 2) - centerY);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = s;
+      }
+    }
+    return best;
+  };
+
+  const loadSavedSlot = (animate = false) => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(FAB_POS_KEY) || 'null');
+      if (saved && (saved.side === 'left' || saved.side === 'right') && typeof saved.row === 'number') {
+        applySlot(saved.side, saved.row, animate);
+        return;
+      }
+    } catch {}
+    applySlot('right', 3, animate);
+  };
+
+  requestAnimationFrame(() => loadSavedSlot(false));
+
+  let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+  let dragging = false, moved = false;
+
+  const onStart = (clientX, clientY) => {
+    const rect = fab.getBoundingClientRect();
+    startX = clientX;
+    startY = clientY;
+    origLeft = rect.left;
+    origTop = rect.top;
+    dragging = true;
+    moved = false;
+    fab.style.transition = 'none';
+  };
+
+  const onMove = (clientX, clientY) => {
+    if (!dragging) return;
+    const dx = clientX - startX;
+    const dy = clientY - startY;
+    if (!moved && Math.hypot(dx, dy) > 6) moved = true;
+    if (moved) {
+      fab.style.left = `${origLeft + dx}px`;
+      fab.style.top = `${origTop + dy}px`;
+      fab.style.right = 'auto';
+      fab.style.bottom = 'auto';
+    }
+  };
+
+  const onEnd = () => {
+    if (!dragging) return;
+    dragging = false;
+    if (moved) {
+      const rect = fab.getBoundingClientRect();
+      const nearest = findNearestSlot(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      applySlot(nearest.side, nearest.row, true);
+      localStorage.setItem(FAB_POS_KEY, JSON.stringify({ side: nearest.side, row: nearest.row }));
+    }
+  };
+
+  // Touch support
+  fab.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    if (t) onStart(t.clientX, t.clientY);
+  }, { passive: true });
+
+  fab.addEventListener('touchmove', (e) => {
+    if (!dragging) return;
+    const t = e.touches[0];
+    if (t) {
+      onMove(t.clientX, t.clientY);
+      if (moved) e.preventDefault();
+    }
+  }, { passive: false });
+
+  fab.addEventListener('touchend', onEnd);
+
+  // Mouse support
+  fab.addEventListener('mousedown', (e) => {
+    onStart(e.clientX, e.clientY);
+    const mm = (ev) => onMove(ev.clientX, ev.clientY);
+    const mu = () => {
+      onEnd();
+      window.removeEventListener('mousemove', mm);
+      window.removeEventListener('mouseup', mu);
+    };
+    window.addEventListener('mousemove', mm);
+    window.addEventListener('mouseup', mu);
+  });
+
+  // Tap vs drag check
+  fab.addEventListener('click', (e) => {
+    if (moved) {
+      e.preventDefault();
+      e.stopPropagation();
+      moved = false;
+      return;
+    }
+    openQuickAdd();
+  });
+
+  // Re-snap cleanly when rotating phone/tablet
+  window.addEventListener('resize', () => loadSavedSlot(false));
+}
+
 
   // Restore saved position if one exists
   try {
@@ -729,6 +856,26 @@ async function restoreFromCloud() {
       btnText: 'Close'
     });
   }
+}
+function importMyHubBackup(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      applyRestoredData(reader.result, `Device (${file.name})`);
+    } catch (err) {
+      showStatusSheet({
+        icon: '✕',
+        color: 'var(--rose, #fb7185)',
+        title: 'Restore Failed',
+        message: 'Could not read backup file. Make sure it is a valid MyHub .json backup.',
+        btnText: 'Close'
+      });
+    }
+  };
+  reader.readAsText(file);
+  input.value = '';
 }
 
 
