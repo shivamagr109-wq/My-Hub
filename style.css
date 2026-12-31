@@ -492,16 +492,27 @@ body {
   color: #0f172a !important;
 }
 
-/* Fix the "MyHub" header title so it pops cleanly */
+/* Force "MyHub" title to be bold & readable in Light Mode */
+[data-mode="light"] header *,
+[data-mode="light"] .topbar *,
+[data-mode="light"] .app-header * {
+  -webkit-text-fill-color: initial;
+}
+
 [data-mode="light"] header h1,
+[data-mode="light"] header h2,
+[data-mode="light"] header a,
+[data-mode="light"] .header-title,
 [data-mode="light"] .brand,
 [data-mode="light"] .logo,
+[data-mode="light"] .title,
 [data-mode="light"] .app-title {
-  color: #0f172a !important;
-  background: linear-gradient(135deg, #0f172a, var(--accent)) !important;
+  background: linear-gradient(135deg, #0f172a 20%, var(--accent)) !important;
   -webkit-background-clip: text !important;
   background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
+  color: #0f172a !important;
+  font-weight: 800 !important;
 }
 
 /* Give cards crisp white glass + soft shadow instead of looking flat */
