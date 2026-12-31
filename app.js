@@ -485,8 +485,64 @@ function buildBackupPayload() {
   };
 }
 
+/* ---------- CUSTOM PIN & STATUS SHEETS ---------- */
+let _pinResolve = null;
+let _statusCallback = null;
+
+function askPinSheet(title, subtitle, btnLabel = 'Confirm') {
+  return new Promise((resolve) => {
+    _pinResolve = resolve;
+    document.getElementById('pinSheetTitle').textContent = title;
+    document.getElementById('pinSheetSub').textContent = subtitle;
+    document.getElementById('pinSheetConfirmBtn').textContent = btnLabel;
+    const inp = document.getElementById('pinSheetInput');
+    inp.value = '';
+    document.getElementById('pinSheetOverlay').classList.add('open');
+    setTimeout(() => inp.focus(), 120);
+  });
+}
+
+function submitPinSheet() {
+  const val = document.getElementById('pinSheetInput').value.trim();
+  closePinSheet(val || null);
+}
+
+function closePinSheet(value) {
+  document.getElementById('pinSheetOverlay').classList.remove('open');
+  if (_pinResolve) {
+    const fn = _pinResolve;
+    _pinResolve = null;
+    fn(value);
+  }
+}
+
+function showStatusSheet({ icon = '✓', color = 'var(--green, #34d399)', title = 'Done', message = '', btnText = 'Done', onClose = null }) {
+  const iconEl = document.getElementById('statusSheetIcon');
+  iconEl.textContent = icon;
+  iconEl.style.color = color;
+  document.getElementById('statusSheetTitle').textContent = title;
+  document.getElementById('statusSheetMsg').textContent = message;
+  document.getElementById('statusSheetBtn').textContent = btnText;
+  _statusCallback = onClose;
+  document.getElementById('statusSheetOverlay').classList.add('open');
+}
+
+function closeStatusSheet() {
+  document.getElementById('statusSheetOverlay').classList.remove('open');
+  if (_statusCallback) {
+    const fn = _statusCallback;
+    _statusCallback = null;
+    fn();
+  }
+}
+
+/* ---------- CLOUD BACKUP & RESTORE ---------- */
 async function exportMyHubBackup() {
-  const pin = prompt('Enter Upload PIN to save backup to Google Drive:');
+  const pin = await askPinSheet(
+    '☁ Cloud Backup',
+    'Enter your PIN to save a snapshot to Google Drive.',
+    'Backup Now'
+  );
   if (!pin) return;
 
   const { fileName, watermark, json } = buildBackupPayload();
@@ -504,37 +560,51 @@ async function exportMyHubBackup() {
     });
     const out = await res.json();
     if (!out.ok) throw new Error(out.error || 'Upload failed');
-    alert(`Cloud backup saved!\nFile: ${out.fileName}\nWatermark: ${watermark}`);
+
+    showStatusSheet({
+      icon: '☁',
+      color: 'var(--green, #34d399)',
+      title: 'Cloud Backup Saved',
+      message: `File: ${out.fileName}\nWatermark: ${watermark}`,
+      btnText: 'Awesome'
+    });
   } catch (err) {
-    if (confirm(`Cloud backup failed (${err.message}).\nDownload backup to your device instead?`)) {
-      const blob = new Blob([json], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = fileName;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    }
+    showStatusSheet({
+      icon: '✕',
+      color: 'var(--rose, #fb7185)',
+      title: 'Backup Failed',
+      message: err.message,
+      btnText: 'Close'
+    });
   }
 }
 
 function applyRestoredData(rawJson, sourceLabel) {
   const parsed = JSON.parse(rawJson);
-  // Supports both new watermarked backups ({ backupMeta, data }) and older flat backups
   const entries = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
   const watermark = parsed.backupMeta?.watermark ? `\nBackup date: ${parsed.backupMeta.watermark}` : '';
   const count = Object.keys(entries).length;
 
-  if (!confirm(`Restore ${count} items from ${sourceLabel}?${watermark}\n\nThis will replace current data on this device.`)) return;
-
   Object.entries(entries).forEach(([k, v]) => {
     if (typeof v === 'string') localStorage.setItem(k, v);
   });
-  alert(`Restored ${count} items from ${sourceLabel}! Reloading...`);
-  location.reload();
+
+  showStatusSheet({
+    icon: '✓',
+    color: 'var(--green, #34d399)',
+    title: 'Restore Complete',
+    message: `Restored ${count} items from ${sourceLabel}.${watermark}`,
+    btnText: 'Reload MyHub',
+    onClose: () => location.reload()
+  });
 }
 
 async function restoreFromCloud() {
-  const pin = prompt('Enter PIN to restore latest backup from Google Drive:');
+  const pin = await askPinSheet(
+    '⬇ Restore from Cloud',
+    'Enter your PIN to download the latest Drive backup.',
+    'Restore'
+  );
   if (!pin) return;
 
   try {
@@ -544,26 +614,16 @@ async function restoreFromCloud() {
     if (!out.ok) throw new Error(out.error || 'No backup found');
     applyRestoredData(out.content, `Cloud (${out.fileName})`);
   } catch (err) {
-    alert(`Cloud restore failed: ${err.message}`);
+    showStatusSheet({
+      icon: '✕',
+      color: 'var(--rose, #fb7185)',
+      title: 'Restore Failed',
+      message: err.message,
+      btnText: 'Close'
+    });
   }
 }
 
-
-
-function importMyHubBackup(input) {
-  const file = input.files && input.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      applyRestoredData(reader.result, `Device (${file.name})`);
-    } catch (err) {
-      alert('Could not read backup file. Make sure it is a valid MyHub .json backup.');
-    }
-  };
-  reader.readAsText(file);
-  input.value = '';
-}
 
 function openRestoreOptions() {
   const choice = document.getElementById('restoreSheetOverlay');
