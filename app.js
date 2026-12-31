@@ -412,7 +412,6 @@ function submitQuickAdd() {
   location.reload();
 }
 
-const FAB_POS_KEY = 'myhub_fab_pos_v1';
 
 function makeFabDraggable(fab) {
   const getSlots = () => {
