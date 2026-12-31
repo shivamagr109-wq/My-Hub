@@ -103,9 +103,14 @@ function getChapterKey(c) {
   return c.id !== undefined && c.id !== null ? String(c.id) : `${c.subject}|${c.chapter}`;
 }
 
-function getNextToRevise(excludeKeys = []) {
-  const chapters = getData('studies', []);
+function getNextToRevise(excludeKeys = [], courseFilter = 'all') {
+  let chapters = getData('studies', []);
   if (!chapters.length) return null;
+
+  if (courseFilter && courseFilter !== 'all') {
+    const filtered = chapters.filter(c => (c.course || '').toLowerCase() === courseFilter.toLowerCase());
+    if (filtered.length) chapters = filtered;
+  }
 
   const pool = chapters.filter(c => !excludeKeys.includes(getChapterKey(c)));
   const list = pool.length ? pool : chapters;
@@ -130,6 +135,7 @@ function getNextToRevise(excludeKeys = []) {
 
   return { ...pick, _key: getChapterKey(pick), daysAgo };
 }
+
 
 
 function getOverdueCount() {
