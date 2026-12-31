@@ -246,7 +246,7 @@
     <a class="nav-item" href="vault.html"><span class="ico">✍️</span><span>Vault</span></a>
   </nav>
 
-  <script src="app.js?v=4"></script>
+  <script src="app.js?v=5"></script>
   <script>
     const todayISO = getTodayISO();
     document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-IN', {
@@ -305,21 +305,24 @@
         let skippedReviseIds = [];
     let currentReviseId = null;
 
+        let skippedReviseKeys = [];
+    let currentReviseKey = null;
+
     function renderNextToRevise(next) {
       if (!next) return;
-      currentReviseId = next.id;
+      currentReviseKey = next._key || `${next.subject}|${next.chapter}`;
       document.getElementById('reviseTitle').textContent = `${next.subject} — ${next.chapter}`;
       document.getElementById('reviseMeta').textContent = `Last touched: ${next.daysAgo} • Tap Studies to update.`;
     }
 
     function skipNextToRevise() {
-      if (currentReviseId !== null && currentReviseId !== undefined) {
-        skippedReviseIds.push(currentReviseId);
+      if (currentReviseKey) {
+        skippedReviseKeys.push(currentReviseKey);
       }
-      if (skippedReviseIds.length >= chapters.length) {
-        skippedReviseIds = [];
+      if (skippedReviseKeys.length >= chapters.length) {
+        skippedReviseKeys = [];
       }
-      renderNextToRevise(getNextToRevise(skippedReviseIds));
+      renderNextToRevise(getNextToRevise(skippedReviseKeys));
     }
 
     renderNextToRevise(getNextToRevise());
