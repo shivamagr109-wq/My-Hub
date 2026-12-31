@@ -113,17 +113,14 @@
       </div>
     </div>
 
-        <!-- Next to Revise Suggestion -->
-    <div class="revise-banner" id="reviseBanner">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:2px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px; flex-wrap:wrap;">
         <span style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent); font-weight:700;">Next to Revise</span>
-        <button type="button" class="pill-btn ghost" style="padding:3px 10px; font-size:0.68rem;" onclick="event.stopPropagation(); skipNextToRevise();">↻ Next</button>
+        <div style="display:flex; gap:4px; align-items:center;" onclick="event.stopPropagation()">
+          <button type="button" id="reviseFilterBtn" class="pill-btn ghost" style="padding:3px 9px; font-size:0.66rem;" onclick="cycleReviseFilter()">All</button>
+          <button type="button" class="pill-btn ghost" style="padding:3px 9px; font-size:0.66rem;" onclick="skipNextToRevise()">↻ Next</button>
+        </div>
       </div>
-      <strong id="reviseTitle">Add your chapters in Studies</strong>
-      <p id="reviseMeta">Your oldest untouched chapter will show up here automatically.</p>
-      <a href="revise.html" id="weakFlashPill" class="weak-pill" style="display:none;"></a>
-      <a href="studies.html" id="overduePill" class="overdue-pill" style="display:none;"></a>
-    </div>
+
 
 
     <!-- Today's Focus Summary -->
@@ -315,36 +312,42 @@
       document.getElementById('reviseMeta').textContent = `Last touched: ${next.daysAgo} • Tap Studies to update.`;
     }
 
+        const REVISE_FILTERS = ['all', 'CA Final', 'CS Exec'];
+    let reviseFilterIdx = 0;
+    let skippedReviseKeys = [];
+    let currentReviseKey = null;
+
+    function getActiveReviseFilter() {
+      return REVISE_FILTERS[reviseFilterIdx];
+    }
+
+    function cycleReviseFilter() {
+      reviseFilterIdx = (reviseFilterIdx + 1) % REVISE_FILTERS.length;
+      const active = getActiveReviseFilter();
+      const btn = document.getElementById('reviseFilterBtn');
+      if (btn) btn.textContent = active === 'all' ? 'All' : active;
+      skippedReviseKeys = [];
+      renderNextToRevise(getNextToRevise([], active));
+    }
+
+    function renderNextToRevise(next) {
+      if (!next) return;
+      currentReviseKey = next._key || `${next.subject}|${next.chapter}`;
+      document.getElementById('reviseTitle').textContent = `${next.subject} — ${next.chapter}`;
+      document.getElementById('reviseMeta').textContent = `${next.course ? next.course + ' • ' : ''}Last touched: ${next.daysAgo} • Tap Studies to update.`;
+    }
+
     function skipNextToRevise() {
-      if (currentReviseKey) {
-        skippedReviseKeys.push(currentReviseKey);
-      }
-      if (skippedReviseKeys.length >= chapters.length) {
-        skippedReviseKeys = [];
-      }
-      renderNextToRevise(getNextToRevise(skippedReviseKeys));
+      if (currentReviseKey) skippedReviseKeys.push(currentReviseKey);
+      const active = getActiveReviseFilter();
+      const total = active === 'all'
+        ? chapters.length
+        : chapters.filter(c => (c.course || '').toLowerCase() === active.toLowerCase()).length;
+      if (skippedReviseKeys.length >= total) skippedReviseKeys = [];
+      renderNextToRevise(getNextToRevise(skippedReviseKeys, active));
     }
 
-    renderNextToRevise(getNextToRevise());
-
-
-    const cards = getData('flashcards', []);
-    const weakCount = cards.filter(c => (c.weak || 0) > 0).length;
-    if (weakCount > 0) {
-      const pill = document.getElementById('weakFlashPill');
-      pill.style.display = 'inline-block';
-      pill.textContent = `↺ ${weakCount} flashcard(s) marked Review Again`;
-    }
-
-    const overdueCount = getOverdueCount();
-    if (overdueCount > 0) {
-      const oPill = document.getElementById('overduePill');
-      oPill.style.display = 'inline-block';
-      oPill.textContent = `⚠ ${overdueCount} chapter(s) overdue`;
-    }
-
-    let allTodos = getData('todos', []);
-    const yesterdayISO = getOffsetISO(1);
+    renderNextToRevise(getNextToRevise([], 'all'));
 
     function updateStreak() {
       const activeDates = new Set();
