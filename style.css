@@ -471,3 +471,54 @@ body {
   background: linear-gradient(135deg, var(--accent), var(--accent-2, var(--accent))) !important;
   box-shadow: 0 6px 20px var(--accent-glow) !important;
 }
+
+/* ---------- POLISHED LIGHT MODE ---------- */
+[data-mode="light"] {
+  --bg: #f1f5f9;
+  --text: #0f172a;
+  --muted: #475569;
+  --card: rgba(255, 255, 255, 0.86);
+  --surface-solid: #ffffff;
+  --border: rgba(15, 23, 42, 0.10);
+  --input-bg: #f8fafc;
+}
+
+/* Soft tinted canvas instead of harsh flat white */
+[data-mode="light"] body {
+  background-color: #eef2f6 !important;
+  background-image:
+    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 50%),
+    radial-gradient(circle at 88% 90%, color-mix(in srgb, var(--accent-2, var(--accent)) 16%, transparent), transparent 50%) !important;
+  color: #0f172a !important;
+}
+
+/* Fix the "MyHub" header title so it pops cleanly */
+[data-mode="light"] header h1,
+[data-mode="light"] .brand,
+[data-mode="light"] .logo,
+[data-mode="light"] .app-title {
+  color: #0f172a !important;
+  background: linear-gradient(135deg, #0f172a, var(--accent)) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+/* Give cards crisp white glass + soft shadow instead of looking flat */
+[data-mode="light"] .card,
+[data-mode="light"] .backup-bar,
+[data-mode="light"] .sheet-card {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(15, 23, 42, 0.09) !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* Make ghost/secondary pills clearly visible in light mode */
+[data-mode="light"] .pill-btn.ghost,
+[data-mode="light"] .btn-ghost,
+[data-mode="light"] .sheet-close {
+  background: rgba(15, 23, 42, 0.06) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
