@@ -7,28 +7,29 @@ const THEMES = {
   cyan: {
     accent: '#38bdf8',
     accent2: '#818cf8',
-    glow: 'rgba(56, 189, 248, 0.24)',
-    bgTint: 'radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.14), transparent 48%), radial-gradient(circle at 90% 100%, rgba(129, 140, 248, 0.12), transparent 50%)'
+    glow: 'rgba(56, 189, 248, 0.35)',
+    bgTint: 'radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.30), transparent 52%), radial-gradient(circle at 90% 92%, rgba(129, 140, 248, 0.28), transparent 52%)'
   },
   emerald: {
     accent: '#34d399',
     accent2: '#2dd4bf',
-    glow: 'rgba(52, 211, 153, 0.24)',
-    bgTint: 'radial-gradient(circle at 15% 0%, rgba(52, 211, 153, 0.14), transparent 48%), radial-gradient(circle at 90% 100%, rgba(45, 212, 191, 0.10), transparent 50%)'
+    glow: 'rgba(52, 211, 153, 0.35)',
+    bgTint: 'radial-gradient(circle at 12% 8%, rgba(52, 211, 153, 0.30), transparent 52%), radial-gradient(circle at 90% 92%, rgba(45, 212, 191, 0.26), transparent 52%)'
   },
   violet: {
     accent: '#a78bfa',
     accent2: '#f472b6',
-    glow: 'rgba(167, 139, 250, 0.26)',
-    bgTint: 'radial-gradient(circle at 15% 0%, rgba(167, 139, 250, 0.16), transparent 48%), radial-gradient(circle at 90% 100%, rgba(244, 114, 182, 0.10), transparent 50%)'
+    glow: 'rgba(167, 139, 250, 0.38)',
+    bgTint: 'radial-gradient(circle at 12% 8%, rgba(167, 139, 250, 0.32), transparent 52%), radial-gradient(circle at 90% 92%, rgba(244, 114, 182, 0.26), transparent 52%)'
   },
   amber: {
     accent: '#fbbf24',
     accent2: '#fb923c',
-    glow: 'rgba(251, 191, 36, 0.24)',
-    bgTint: 'radial-gradient(circle at 15% 0%, rgba(251, 191, 36, 0.14), transparent 48%), radial-gradient(circle at 90% 100%, rgba(251, 146, 60, 0.10), transparent 50%)'
+    glow: 'rgba(251, 191, 36, 0.35)',
+    bgTint: 'radial-gradient(circle at 12% 8%, rgba(251, 191, 36, 0.28), transparent 52%), radial-gradient(circle at 90% 92%, rgba(251, 146, 60, 0.24), transparent 52%)'
   }
 };
+
 
 function applyTheme(name) {
   const t = THEMES[name] || THEMES.cyan;
