@@ -99,14 +99,17 @@ function getOffsetISO(daysAgo) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function getNextToRevise(excludeIds = []) {
+function getChapterKey(c) {
+  return c.id !== undefined && c.id !== null ? String(c.id) : `${c.subject}|${c.chapter}`;
+}
+
+function getNextToRevise(excludeKeys = []) {
   const chapters = getData('studies', []);
   if (!chapters.length) return null;
 
-  const pool = chapters.filter(c => !excludeIds.includes(c.id));
+  const pool = chapters.filter(c => !excludeKeys.includes(getChapterKey(c)));
   const list = pool.length ? pool : chapters;
 
-  // 1. Prioritize chapters already started but not touched recently
   const started = list.filter(c => c.lastTouched);
   let pick = null;
 
@@ -115,14 +118,19 @@ function getNextToRevise(excludeIds = []) {
     const topOldest = started.slice(0, Math.min(5, started.length));
     pick = topOldest[Math.floor(Math.random() * topOldest.length)];
   } else {
-    // 2. If none started yet, pick randomly across all chapters
     pick = list[Math.floor(Math.random() * list.length)];
   }
 
-  if (!pick.lastTouched) return { ...pick, daysAgo: 'Not started yet' };
-  const diff = Math.floor((Date.now() - new Date(pick.lastTouched).getTime()) / (1000 * 60 * 60 * 24));
-  return { ...pick, daysAgo: diff === 0 ? 'Studied today' : `${diff} day(s) ago` };
+  const daysAgo = !pick.lastTouched
+    ? 'Not started yet'
+    : (() => {
+        const diff = Math.floor((Date.now() - new Date(pick.lastTouched).getTime()) / (1000 * 60 * 60 * 24));
+        return diff === 0 ? 'Studied today' : `${diff} day(s) ago`;
+      })();
+
+  return { ...pick, _key: getChapterKey(pick), daysAgo };
 }
+
 
 function getOverdueCount() {
   const chapters = getData('studies', []);
