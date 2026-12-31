@@ -534,14 +534,20 @@ function applyRestoredData(rawJson, sourceLabel) {
 }
 
 async function restoreFromCloud() {
+  const pin = prompt('Enter PIN to restore latest backup from Google Drive:');
+  if (!pin) return;
+
   try {
-    const res = await fetch(`${MYHUB_DRIVE_URL}?action=restoreLatestMyHub&t=${Date.now()}`);
+    const url = `${MYHUB_DRIVE_URL}?action=restoreLatestMyHub&pin=${encodeURIComponent(pin.trim())}&t=${Date.now()}`;
+    const res = await fetch(url);
     const out = await res.json();
     if (!out.ok) throw new Error(out.error || 'No backup found');
     applyRestoredData(out.content, `Cloud (${out.fileName})`);
   } catch (err) {
     alert(`Cloud restore failed: ${err.message}`);
   }
+}
+
 }
 
 function importMyHubBackup(input) {
