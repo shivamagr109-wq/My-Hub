@@ -44,6 +44,29 @@
     .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
     .sheet-head h3 { font-size: 1rem; font-weight: 700; }
     .sheet-close { background: rgba(148,163,184,0.14); border: none; color: var(--text); width: 30px; height: 30px; border-radius: 999px; cursor: pointer; }
+    .backup-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; margin: 12px 0 84px;
+      border-radius: 16px; border: 1px solid var(--border);
+      background: var(--card); backdrop-filter: blur(8px);
+    }
+    .backup-label { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+    .backup-actions { display: flex; gap: 8px; }
+    .pill-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 7px 14px; border-radius: 999px;
+      font-size: 0.75rem; font-weight: 700; cursor: pointer;
+      border: 1px solid transparent; transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .pill-btn:active { transform: scale(0.95); }
+    .pill-btn.primary {
+      background: var(--accent); color: #020617;
+      box-shadow: 0 0 14px var(--accent-glow, rgba(56, 189, 248, 0.28));
+    }
+    .pill-btn.ghost {
+      background: rgba(148, 163, 184, 0.12); color: var(--text);
+      border-color: var(--border);
+    }
 
     
   </style>
@@ -155,14 +178,15 @@
       <span class="version-pill">MyHub v3.5</span>
     </div>
   </div>
-<div class="card" style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px;">
-  <span style="font-size:0.74rem; color:var(--muted); font-weight:600;">Data Backup</span>
-  <div style="display:flex; gap:6px;">
-    <button type="button" class="tab-btn" style="padding:6px 10px; font-size:0.74rem;" onclick="exportMyHubBackup()">☁ Backup</button>
-    <button type="button" class="tab-btn" style="padding:6px 10px; font-size:0.74rem;" onclick="openRestoreOptions()">⬇ Restore</button>
+<div class="backup-bar">
+  <span class="backup-label">☁ Cloud Sync</span>
+  <div class="backup-actions">
+    <button type="button" class="pill-btn primary" onclick="exportMyHubBackup()">↑ Backup</button>
+    <button type="button" class="pill-btn ghost" onclick="openRestoreOptions()">↓ Restore</button>
   </div>
   <input type="file" id="myhubRestoreInput" accept=".json,application/json" style="display:none;" onchange="importMyHubBackup(this)" />
 </div>
+
 
 <!-- 2-Option Restore Bottom Sheet -->
 <div id="restoreSheetOverlay" style="position:fixed; inset:0; background:rgba(2,6,23,0.78); backdrop-filter:blur(6px); display:none; align-items:flex-end; justify-content:center; z-index:120;" onclick="if(event.target===this) closeRestoreOptions()">
