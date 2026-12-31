@@ -453,20 +453,95 @@ const HUB_KEYS = {
   mocks: 'myhub_mocks_v1'
 };
 
-/* ---------- ONE-TAP JSON BACKUP & RESTORE ---------- */
-function exportMyHubBackup() {
-  const backup = {};
+/* ---------- CLOUD + DEVICE BACKUP & RESTORE ---------- */
+const MYHUB_DRIVE_URL = 'https://script.google.com/macros/s/AKfycbzN9sWCljP5y6nDxuBrGNYIabCWjVRX8LvVGZ2CEZQ-z7yUEvC8g3m8CzVuaNPwbegS9Q/exec';
+
+function buildBackupPayload() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const dateStamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const timeStamp = `${pad(now.getHours())}-${pad(now.getMinutes())}`;
+
+  const data = {};
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    backup[key] = localStorage.getItem(key);
+    data[key] = localStorage.getItem(key);
   }
-  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  const today = new Date().toISOString().slice(0, 10);
-  a.href = URL.createObjectURL(blob);
-  a.download = `MyHub_Backup_${today}.json`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+
+  const payload = {
+    backupMeta: {
+      app: 'MyHub',
+      watermark: `${dateStamp} ${pad(now.getHours())}:${pad(now.getMinutes())}`,
+      iso: now.toISOString(),
+      totalKeys: Object.keys(data).length
+    },
+    data
+  };
+
+  return {
+    fileName: `MyHub_Backup_${dateStamp}_${timeStamp}.json`,
+    watermark: payload.backupMeta.watermark,
+    json: JSON.stringify(payload, null, 2)
+  };
+}
+
+async function exportMyHubBackup() {
+  const pin = prompt('Enter Upload PIN to save backup to Google Drive:');
+  if (!pin) return;
+
+  const { fileName, watermark, json } = buildBackupPayload();
+
+  try {
+    const res = await fetch(MYHUB_DRIVE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'backupMyHub',
+        pin: pin.trim(),
+        fileName,
+        content: json
+      })
+    });
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || 'Upload failed');
+    alert(`Cloud backup saved!\nFile: ${out.fileName}\nWatermark: ${watermark}`);
+  } catch (err) {
+    if (confirm(`Cloud backup failed (${err.message}).\nDownload backup to your device instead?`)) {
+      const blob = new Blob([json], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+  }
+}
+
+function applyRestoredData(rawJson, sourceLabel) {
+  const parsed = JSON.parse(rawJson);
+  // Supports both new watermarked backups ({ backupMeta, data }) and older flat backups
+  const entries = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+  const watermark = parsed.backupMeta?.watermark ? `\nBackup date: ${parsed.backupMeta.watermark}` : '';
+  const count = Object.keys(entries).length;
+
+  if (!confirm(`Restore ${count} items from ${sourceLabel}?${watermark}\n\nThis will replace current data on this device.`)) return;
+
+  Object.entries(entries).forEach(([k, v]) => {
+    if (typeof v === 'string') localStorage.setItem(k, v);
+  });
+  alert(`Restored ${count} items from ${sourceLabel}! Reloading...`);
+  location.reload();
+}
+
+async function restoreFromCloud() {
+  try {
+    const res = await fetch(`${MYHUB_DRIVE_URL}?action=restoreLatestMyHub&t=${Date.now()}`);
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || 'No backup found');
+    applyRestoredData(out.content, `Cloud (${out.fileName})`);
+  } catch (err) {
+    alert(`Cloud restore failed: ${err.message}`);
+  }
 }
 
 function importMyHubBackup(input) {
@@ -475,18 +550,21 @@ function importMyHubBackup(input) {
   const reader = new FileReader();
   reader.onload = () => {
     try {
-      const data = JSON.parse(reader.result);
-      if (!data || typeof data !== 'object') throw new Error('Invalid file');
-      if (!confirm(`Restore ${Object.keys(data).length} saved items? This will overwrite current data on this device.`)) return;
-      Object.entries(data).forEach(([k, v]) => {
-        if (typeof v === 'string') localStorage.setItem(k, v);
-      });
-      alert('Backup restored! Reloading...');
-      location.reload();
+      applyRestoredData(reader.result, `Device (${file.name})`);
     } catch (err) {
       alert('Could not read backup file. Make sure it is a valid MyHub .json backup.');
     }
   };
   reader.readAsText(file);
   input.value = '';
+}
+
+function openRestoreOptions() {
+  const choice = document.getElementById('restoreSheetOverlay');
+  if (choice) choice.classList.add('open');
+}
+
+function closeRestoreOptions() {
+  const choice = document.getElementById('restoreSheetOverlay');
+  if (choice) choice.classList.remove('open');
 }
