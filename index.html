@@ -37,6 +37,14 @@
     #restoreSheetOverlay.open {
   display: flex !important;
     }
+        .sheet-overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.78); backdrop-filter: blur(6px); display: none; align-items: flex-end; justify-content: center; z-index: 130; }
+    .sheet-overlay.open { display: flex !important; }
+    .sheet-card { width: 100%; max-width: 480px; background: var(--surface-solid, #0f172a); border: 1px solid var(--border); border-bottom: none; border-radius: 22px 22px 0 0; padding: 16px 16px 26px; }
+    .sheet-handle { width: 40px; height: 4px; background: rgba(148,163,184,0.35); border-radius: 999px; margin: 0 auto 12px; }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .sheet-head h3 { font-size: 1rem; font-weight: 700; }
+    .sheet-close { background: rgba(148,163,184,0.14); border: none; color: var(--text); width: 30px; height: 30px; border-radius: 999px; cursor: pointer; }
+
     
   </style>
 </head>
@@ -173,6 +181,35 @@
   </div>
 </div>
 
+<!-- Custom PIN Entry Bottom Sheet -->
+<div id="pinSheetOverlay" class="sheet-overlay" onclick="if(event.target===this) closePinSheet(null)">
+  <div class="sheet-card">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h3 id="pinSheetTitle">Enter PIN</h3>
+      <button type="button" class="sheet-close" onclick="closePinSheet(null)">✕</button>
+    </div>
+    <p id="pinSheetSub" style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">Enter your 4-digit PIN to continue.</p>
+    <input id="pinSheetInput" type="password" inputmode="numeric" maxlength="10" placeholder="••••"
+      style="width:100%; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--input-bg,rgba(2,6,23,0.65)); color:var(--text); font-size:1.1rem; letter-spacing:0.3em; text-align:center; outline:none; margin-bottom:12px;"
+      onkeydown="if(event.key==='Enter') submitPinSheet()" />
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn-ghost" style="flex:1;" onclick="closePinSheet(null)">Cancel</button>
+      <button type="button" class="btn" style="flex:1;" id="pinSheetConfirmBtn" onclick="submitPinSheet()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom Status / Success / Error Bottom Sheet -->
+<div id="statusSheetOverlay" class="sheet-overlay" onclick="if(event.target===this) closeStatusSheet()">
+  <div class="sheet-card" style="text-align:center;">
+    <div class="sheet-handle"></div>
+    <div id="statusSheetIcon" style="font-size:2rem; margin-bottom:6px;">✓</div>
+    <h3 id="statusSheetTitle" style="font-size:1.02rem; font-weight:700; margin-bottom:6px;">Success</h3>
+    <p id="statusSheetMsg" style="font-size:0.82rem; color:var(--muted); white-space:pre-line; line-height:1.45; margin-bottom:14px;"></p>
+    <button type="button" class="btn" style="width:100%;" id="statusSheetBtn" onclick="closeStatusSheet()">Done</button>
+  </div>
+</div>
 
   <nav class="bottom-nav">
     <a class="nav-item active" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
