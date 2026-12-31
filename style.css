@@ -459,3 +459,15 @@ html[data-mode="light"] .mode-btn {
 .hm-cell.l2 { background: rgba(56, 189, 248, 0.58); border-color: transparent; }
 .hm-cell.l3 { background: var(--accent); border-color: transparent; }
 .pacer-row { font-size: 0.74rem; color: var(--muted); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+body {
+  background-image: var(--bg-tint) !important;
+  background-attachment: fixed !important;
+  background-size: cover !important;
+}
+
+.pill-btn.primary,
+.qa-fab {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2, var(--accent))) !important;
+  box-shadow: 0 6px 20px var(--accent-glow) !important;
+}
