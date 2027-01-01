@@ -22,7 +22,6 @@
       font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.18s ease;
     }
     .mode-tab.active {
       background: var(--accent-glow);
@@ -44,12 +43,35 @@
       font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
     }
     .action-btn.primary {
+      background: var(--accent-glow);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .filter-row .search-input { margin-bottom: 0; }
+    .filter-pill-btn {
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .filter-pill-btn.active {
       background: var(--accent-glow);
       border-color: var(--accent);
       color: var(--accent);
@@ -59,7 +81,6 @@
       gap: 6px;
       overflow-x: auto;
       margin-bottom: 10px;
-      padding-bottom: 2px;
     }
     .tab-btn {
       background: var(--input-bg, rgba(2, 6, 23, 0.55));
@@ -91,11 +112,6 @@
       outline: none;
       box-sizing: border-box;
     }
-    .field:focus, textarea.field:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-glow);
-    }
-    /* Custom Aesthetic Picker Trigger (replaces ugly native <select>) */
     .picker-btn {
       width: 100%;
       padding: 11px 13px;
@@ -116,7 +132,6 @@
     }
     .picker-btn.placeholder { color: var(--muted); }
     .picker-chev { font-size: 0.72rem; color: var(--muted); }
-
     .field-label {
       display: block;
       font-size: 0.68rem;
@@ -143,7 +158,6 @@
       color: var(--text);
       cursor: pointer;
     }
-    .student-card:active { border-color: var(--accent); }
     .student-name { font-size: 0.96rem; font-weight: 700; color: var(--text); }
     .student-avg { font-size: 0.96rem; font-weight: 800; color: var(--accent); text-align: right; }
     .weak-pill {
@@ -208,14 +222,7 @@
     .upload-status { font-size: 0.74rem; color: var(--muted); margin-top: 6px; }
     .hidden { display: none !important; }
     .empty { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 14px 0; }
-
-    .detail-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
+    .detail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
     .stat-box {
       background: var(--surface-alt, rgba(2, 6, 23, 0.45));
@@ -227,7 +234,7 @@
     .stat-val { font-size: 0.96rem; font-weight: 800; color: var(--accent); }
     .stat-lbl { font-size: 0.64rem; color: var(--muted); margin-top: 2px; }
 
-    /* Bottom Sheets (Modals & Aesthetic Pickers) */
+    /* Bottom Sheets */
     .sheet-overlay {
       position: fixed;
       inset: 0;
@@ -252,11 +259,6 @@
       padding: 14px 16px 28px;
       display: flex;
       flex-direction: column;
-      animation: sheetUp 0.18s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    @keyframes sheetUp {
-      from { transform: translateY(100%); }
-      to   { transform: translateY(0); }
     }
     .sheet-handle {
       width: 40px;
@@ -265,13 +267,7 @@
       border-radius: 999px;
       margin: 0 auto 12px;
     }
-    .sheet-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
+    .sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
     .sheet-head h3 { margin: 0; font-size: 1rem; font-weight: 700; }
     .sheet-close {
       background: rgba(148, 163, 184, 0.14);
@@ -328,9 +324,208 @@
         <p>Students • Sessions • Notes, PDFs &amp; Marks</p>
       </div>
       <div style="display:flex; gap:6px; align-items:center;">
-        <button class="icon-btn" onclick="openGlobalSearch()" title="Global Search">🔎</button>
-        <button class="icon-btn" id="modeToggle" onclick="toggleColorMode()" title="Light / Dark mode">🌙</button>
+        <button class="icon-btn" onclick="openGlobalSearch && openGlobalSearch()" title="Global Search">🔎</button>
+        <button class="icon-btn" id="modeToggle" onclick="toggleColorMode && toggleColorMode()" title="Light / Dark mode">🌙</button>
         <a class="icon-btn" href="https://drive.google.com/drive/folders/1HO9S2ZFd_WJ313i45_DEDj9mDepOdiAa" target="_blank" style="text-decoration:none;" title="Open Google Drive Folder">📁</a>
+      </div>
+    </div>
+
+    <div class="mode-tabs no-print">
+      <button type="button" class="mode-tab active" id="btnTabStudents" onclick="switchTab('students', this)">Students</button>
+      <button type="button" class="mode-tab" id="btnTabNotes" onclick="switchTab('notes', this)">Notes &amp; PDFs</button>
+      <button type="button" class="mode-tab" id="btnTabMarks" onclick="switchTab('marks', this)">Marks</button>
+    </div>
+
+    <!-- TAB 1: STUDENTS -->
+    <div id="tabStudents">
+      <div id="studentsListView">
+        <div class="card">
+          <div class="grid-2">
+            <div class="countdown-box">
+              <div class="cd-days stat-accent" id="totalStudents">0</div>
+              <div class="cd-label">Students</div>
+            </div>
+            <div class="countdown-box">
+              <div class="cd-days stat-green" id="totalLessons">0</div>
+              <div class="cd-label">Sessions Logged</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-split no-print">
+          <button type="button" class="action-btn" onclick="openAddStudentSheet()">+ Add Student</button>
+          <button type="button" class="action-btn primary" onclick="openLogSessionSheet()">+ Log Session</button>
+        </div>
+
+        <div class="filter-row no-print">
+          <input type="text" id="stuDirSearch" class="search-input" placeholder="Search student name..." oninput="renderStudentDirectory()" />
+          <button type="button" class="filter-pill-btn" id="stuFilterBtn" onclick="openFilterPicker('stu')">
+            <span id="stuFilterLabel">All Classes</span> <span>▼</span>
+          </button>
+        </div>
+        <div id="studentDirList"></div>
+      </div>
+
+      <!-- Single Student Detail View -->
+      <div id="studentDetailView" class="hidden" style="display:none;">
+        <div class="card">
+          <div class="detail-head">
+            <div>
+              <h2 id="dtName" style="margin:0; font-size:1.15rem;">Student</h2>
+              <div class="lesson-meta" id="dtMeta">Class</div>
+            </div>
+            <button class="chip-btn" onclick="closeStudentDetail()">← Back</button>
+          </div>
+          <div class="row-2" style="align-items:end; margin-bottom:6px;">
+            <div>
+              <label class="field-label">Change Class</label>
+              <button type="button" class="picker-btn" id="dtClsBtn" style="margin-bottom:0;" onclick="openClassPicker('dt')">
+                <span id="dtClsLabel">Select Class</span><span class="picker-chev">▼</span>
+              </button>
+            </div>
+            <button class="chip-btn primary" style="height:43px;" onclick="openLogSessionSheet(activeStudentName)">+ Log Session</button>
+          </div>
+          <div class="stats-grid" style="margin-top:10px;">
+            <div class="stat-box"><div class="stat-val" id="dtSessions">0</div><div class="stat-lbl">Sessions</div></div>
+            <div class="stat-box"><div class="stat-val" id="dtDocs">0</div><div class="stat-lbl">Notes/PDFs</div></div>
+            <div class="stat-box"><div class="stat-val" id="dtAvg">0%</div><div class="stat-lbl">Test Avg</div></div>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button type="button" class="tab-btn active" id="dtTabLogs" onclick="setDetailTab('logs')">What Taught</button>
+          <button type="button" class="tab-btn" id="dtTabDocs" onclick="setDetailTab('docs')">Notes &amp; PDFs</button>
+          <button type="button" class="tab-btn" id="dtTabMarks" onclick="setDetailTab('marks')">Test Marks</button>
+        </div>
+        <div id="dtContent"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: NOTES & PDFs -->
+    <div id="tabNotes" class="hidden" style="display:none;">
+      <div class="card no-print">
+        <div class="card-title">
+          <span>Save Note / Upload PDF</span>
+          <span style="font-size:0.68rem; color:var(--green);">Drive Connected ●</span>
+        </div>
+        <label class="field-label" for="noteStudent">Student Name (leave blank for Whole Class)</label>
+        <input type="text" id="noteStudent" class="field" list="studentSuggestions" oninput="autoFillStudent('noteStudent','note')" />
+        <div class="row-2">
+          <div>
+            <label class="field-label">Class</label>
+            <button type="button" class="picker-btn placeholder" id="noteClsBtn" onclick="openClassPicker('note')">
+              <span id="noteClsLabel">Select Class</span><span class="picker-chev">▼</span>
+            </button>
+          </div>
+          <div>
+            <label class="field-label">Subject</label>
+            <button type="button" class="picker-btn placeholder" id="noteSubBtn" onclick="openSubjectPicker('note')">
+              <span id="noteSubLabel">Select Subject</span><span class="picker-chev">▼</span>
+            </button>
+          </div>
+        </div>
+        <input type="text" id="noteSubCustom" class="field hidden" placeholder="Type custom subject name" />
+        <label class="field-label" for="noteTopic">Chapter / Topic</label>
+        <input type="text" id="noteTopic" class="field" />
+        <label class="field-label" for="noteBody">Notes / Formulas (optional)</label>
+        <textarea id="noteBody" class="field" style="min-height:90px;"></textarea>
+
+        <div class="upload-box">
+          <input type="file" id="pdfInput" accept="application/pdf" style="display:none;" onchange="uploadPDFToDrive(this)" />
+          <button type="button" class="chip-btn primary" onclick="openPinModal()">⬆ Upload PDF to Drive</button>
+          <div class="upload-status" id="uploadStatus">Saves to: Class → Subject → Topic</div>
+        </div>
+
+        <input type="url" id="notePdfUrl" class="field" placeholder="Google Drive PDF Link" />
+        <button class="btn" onclick="saveNote()">+ Save Note &amp; PDF Link</button>
+      </div>
+
+      <div class="filter-row no-print">
+        <input type="text" id="noteSearch" class="search-input" placeholder="Search notes or PDFs..." oninput="renderNotes()" />
+        <button type="button" class="filter-pill-btn" id="noteFilterBtn" onclick="openFilterPicker('note')">
+          <span id="noteFilterLabel">All Classes</span> <span>▼</span>
+        </button>
+      </div>
+      <div id="noteList"></div>
+    </div>
+
+    <!-- TAB 3: TEST MARKS -->
+    <div id="tabMarks" class="hidden" style="display:none;">
+      <div class="card no-print">
+        <div class="card-title">
+          <span>Log Test Marks</span>
+        </div>
+        <label class="field-label" for="mkStudent">Student Name</label>
+        <input type="text" id="mkStudent" class="field" list="studentSuggestions" oninput="autoFillStudent('mkStudent','mk')" />
+        <div class="row-2">
+          <div>
+            <label class="field-label">Class</label>
+            <button type="button" class="picker-btn placeholder" id="mkClsBtn" onclick="openClassPicker('mk')">
+              <span id="mkClsLabel">Select Class</span><span class="picker-chev">▼</span>
+            </button>
+          </div>
+          <div>
+            <label class="field-label">Subject</label>
+            <button type="button" class="picker-btn placeholder" id="mkSubBtn" onclick="openSubjectPicker('mk')">
+              <span id="mkSubLabel">Select Subject</span><span class="picker-chev">▼</span>
+            </button>
+          </div>
+        </div>
+        <input type="text" id="mkSubCustom" class="field hidden" placeholder="Type custom subject name" />
+        <label class="field-label" for="mkChapter">Chapter / Test Name</label>
+        <input type="text" id="mkChapter" class="field" />
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="mkScored">Marks Scored</label>
+            <input type="number" id="mkScored" class="field" step="0.5" min="0" />
+          </div>
+          <div>
+            <label class="field-label" for="mkOutOf">Out of</label>
+            <input type="number" id="mkOutOf" class="field" step="0.5" min="1" />
+          </div>
+        </div>
+        <label class="field-label" for="mkNote">Remarks (optional)</label>
+        <input type="text" id="mkNote" class="field" />
+        <button class="btn" onclick="addMark()">+ Save Test Score</button>
+      </div>
+
+      <div class="filter-row no-print">
+        <input type="text" id="studentSearch" class="search-input" placeholder="Search student name..." oninput="renderStudentsMarks()" />
+        <button type="button" class="filter-pill-btn" id="markFilterBtn" onclick="openFilterPicker('mark')">
+          <span id="markFilterLabel">All Classes</span> <span>▼</span>
+        </button>
+      </div>
+      <div id="studentMarksList"></div>
+    </div>
+  </div>
+
+  <datalist id="studentSuggestions"></datalist>
+
+  <!-- POPUP 1: ADD STUDENT -->
+  <div id="addStudentSheet" class="sheet-overlay" onclick="if(event.target===this) closeOverlay('addStudentSheet')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3>Add Student</h3>
+        <button class="sheet-close" onclick="closeOverlay('addStudentSheet')">✕</button>
+      </div>
+      <div class="sheet-body">
+        <label class="field-label" for="newStuName">Student Name</label>
+        <input type="text" id="newStuName" class="field" />
+        <label class="field-label">Class</label>
+        <button type="button" class="picker-btn placeholder" id="newStuClsBtn" onclick="openClassPicker('newStu')">
+          <span id="newStuClsLabel">Select Class</span><span class="picker-chev">▼</span>
+        </button>
+        <button class="btn" onclick="saveNewStudent()">Save Student</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP 2: LOG SESSION -->
+  <div id="logSessionSheet" class="sheet-overlay" onclick="if(event.target===this) closeOverlay('logSessionSheet')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <dation:none;" title="Open Google Drive Folder">📁</a>
       </div>
     </div>
 
