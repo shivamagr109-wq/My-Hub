@@ -81,17 +81,18 @@
       </div>
     </div>
 
-    <input type="text" id="globalSearch" class="search-bar" placeholder="Filter today's tasks..." oninput="renderTodos()" />
+    
 
     <!-- Live Countdowns -->
     <div class="card" id="cardMilestones">
       <div class="card-title collapsible" onclick="toggleCard('cardMilestones')">
         <span>Key Milestones <span class="fold-caret">▼</span></span>
         <div class="theme-row" title="Switch accent color" onclick="event.stopPropagation()">
-          <button class="theme-dot" style="background:#38bdf8;" onclick="setTheme('cyan', this)"></button>
-          <button class="theme-dot" style="background:#34d399;" onclick="setTheme('emerald', this)"></button>
-          <button class="theme-dot" style="background:#a78bfa;" onclick="setTheme('violet', this)"></button>
-          <button class="theme-dot" style="background:#fbbf24;" onclick="setTheme('amber', this)"></button>
+                    <button class="theme-dot" style="background:#38bdf8;" onclick="setTheme('cyan', this)" title="Ocean Blue"></button>
+          <button class="theme-dot" style="background:#34d399;" onclick="setTheme('emerald', this)" title="Emerald"></button>
+          <button class="theme-dot" style="background:#fbbf24;" onclick="setTheme('amber', this)" title="Amber"></button>
+          <button class="theme-dot" style="background:#94a3b8;" onclick="setTheme('slate', this)" title="Slate"></button>
+
         </div>
       </div>
       <div class="card-body">
@@ -174,6 +175,19 @@
       </div>
     </div>
 
+        <!-- Auto-Generated Weekly Summary (Collapsible) -->
+    <div class="card collapsed" id="cardWeeklySummary">
+      <div class="card-title collapsible" onclick="toggleCard('cardWeeklySummary')">
+        <span>Weekly Summary <span class="fold-caret">▼</span></span>
+        <button type="button" class="pill-btn ghost" style="padding:3px 9px; font-size:0.66rem;" onclick="event.stopPropagation(); copyWeeklySummary();">Copy</button>
+      </div>
+      <div class="card-body">
+        <pre id="weeklySummaryText" style="white-space:pre-wrap; font-family:inherit; font-size:0.78rem; color:var(--text); line-height:1.55; margin:0;"></pre>
+      </div>
+    </div>
+
+
+    
     <div class="version-footer">
       <span class="version-pill">MyHub v3.5</span>
     </div>
@@ -185,12 +199,31 @@
       <span id="lastBackupBadge" style="font-size:0.65rem; font-weight:600; color:var(--muted);">Checking...</span>
     </div>
     <div class="backup-actions">
-      <button type="button" class="pill-btn primary" onclick="exportMyHubBackup()">↑ Backup</button>
+            <button type="button" class="pill-btn primary" onclick="openBackupOptions()">↑ Backup</button>
       <button type="button" class="pill-btn ghost" onclick="openRestoreOptions()">↓ Restore</button>
     </div>
     <input type="file" id="myhubRestoreInput" accept=".json,application/json" style="display:none;" onchange="importMyHubBackup(this)" />
   </div>
 
+  <!-- 2-Option Backup Bottom Sheet -->
+  <div id="backupSheetOverlay" class="sheet-overlay" onclick="if(event.target===this) closeBackupOptions()">
+    <div class="sheet-card" style="padding-bottom:92px;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3>Backup MyHub Data</h3>
+        <button type="button" class="sheet-close" onclick="closeBackupOptions()">✕</button>
+      </div>
+      <button type="button" class="btn" style="width:100%; margin-bottom:8px;" onclick="closeBackupOptions(); exportMyHubBackup();">
+        ☁ Backup to Cloud (Google Drive)
+      </button>
+      <button type="button" class="btn-ghost" style="width:100%;" onclick="closeBackupOptions(); backupToDevice();">
+        📱 Backup on Device (.json)
+      </button>
+    </div>
+  </div>
+
+
+  
   <!-- 2-Option Restore Bottom Sheet -->
   <div id="restoreSheetOverlay" style="position:fixed; inset:0; background:rgba(2,6,23,0.78); backdrop-filter:blur(6px); display:none; align-items:flex-end; justify-content:center; z-index:120;" onclick="if(event.target===this) closeRestoreOptions()">
     <div style="width:100%; max-width:480px; background:var(--surface-solid,#0f172a); border:1px solid var(--border); border-bottom:none; border-radius:22px 22px 0 0; padding:16px 16px 26px;">
@@ -425,8 +458,39 @@
       renderTodos();
     }
 
+    function buildWeeklySummaryText() {
+      const weekDates = new Set();
+      for (let i = 0; i < 7; i++) weekDates.add(getOffsetISO(i));
+      const weekMins = focusLogs.filter(f => weekDates.has(f.date)).reduce((s, f) => s + (f.minutes || 0), 0);
+      const weekHrs = (weekMins / 60).toFixed(1);
+      const doneChapters = chapters.filter(c => c.r1 === 2 || c.r1 === true).length;
+      const revCleared = chapters.filter(c => (c.rev1 === 2 || c.rev1 === true) && c.lastTouched && weekDates.has(c.lastTouched.slice(0, 10))).length;
+      const mocks = getData('mocks', []).filter(m => weekDates.has(m.date));
+      const mockAvg = mocks.length
+        ? `${Math.round(mocks.reduce((s, m) => s + (Number(m.scored) / Math.max(1, Number(m.total))) * 100, 0) / mocks.length)}%`
+        : 'No mocks';
+      return `MyHub Weekly Summary (${getOffsetISO(6)} → ${todayISO})\n• Study Hours: ${weekHrs}h\n• Chapters Completed (1st Read): ${doneChapters}/${chapters.length}\n• Revisions Cleared (7d): ${revCleared}\n• Mock Test Avg: ${mockAvg}`;
+    }
+
+    function renderWeeklySummary() {
+      const el = document.getElementById('weeklySummaryText');
+      if (el) el.textContent = buildWeeklySummaryText();
+    }
+
+    function copyWeeklySummary() {
+      const txt = buildWeeklySummaryText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showStatusSheet({ icon: '✓', title: 'Copied', message: 'Weekly summary copied for journaling.' }));
+      } else {
+        prompt('Copy weekly summary:', txt);
+      }
+    }
+    renderWeeklySummary();
+
+
+    
     function renderTodos() {
-      const query = (document.getElementById('globalSearch').value || '').trim().toLowerCase();
+            const query = '';
       const todays = allTodos.filter(t => t.date === todayISO);
       const filtered = query ? todays.filter(t => t.text.toLowerCase().includes(query)) : todays;
       document.getElementById('todoProgress').textContent = `${todays.filter(t => t.done).length}/${todays.length}`;
