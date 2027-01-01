@@ -871,14 +871,16 @@ function closeRestoreOptions() {
 
 
     
-/* ---------- 3D BOOK PAGE-TURN + PINNED BOTTOM NAV (FIXED) ---------- */
+
+
+  /* ---------- SMOOTH SUBTLE SWIPE + NATIVE VIEW TRANSITIONS ---------- */
 (function enableTabSwipe() {
   const PAGES = ['index.html', 'studies.html', 'revise.html', 'coaching.html', 'vault.html'];
   const currentFile = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   const currentIdx = PAGES.indexOf(currentFile);
   if (currentIdx === -1) return;
 
-  // Prefetch neighbor pages in the background for faster switching
+  // Prefetch neighbor pages in the background
   [currentIdx - 1, currentIdx + 1].forEach(idx => {
     if (idx >= 0 && idx < PAGES.length) {
       const link = document.createElement('link');
@@ -892,7 +894,17 @@ function closeRestoreOptions() {
 
   const style = document.createElement('style');
   style.textContent = `
-    /* Keep bottom nav strictly pinned to the viewport bottom */
+    /* Native-style cross-page transition (Chrome/Android) */
+    @view-transition {
+      navigation: auto;
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 0.22s;
+      animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Keep bottom nav pinned and give it its own layer so it stays steady */
     .bottom-nav {
       position: fixed !important;
       left: 0 !important;
@@ -900,39 +912,41 @@ function closeRestoreOptions() {
       bottom: 0 !important;
       transform: none !important;
       z-index: 9999 !important;
+      view-transition-name: myhub-bottom-nav;
     }
+
     .app {
-      backface-visibility: hidden;
       overflow-x: clip;
+      will-change: transform, opacity;
     }
-    .app.book-enter-right {
-      transform-origin: left center;
-      animation: bookFlipInRight 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+
+    /* Subtle silky arrival slide (no 3D jerk) */
+    .app.glide-in-right {
+      animation: glideInRight 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
-    .app.book-enter-left {
-      transform-origin: right center;
-      animation: bookFlipInLeft 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .app.glide-in-left {
+      animation: glideInLeft 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
-    @keyframes bookFlipInRight {
-      from { transform: perspective(1200px) rotateY(16deg) translateX(24%); opacity: 0.78; }
-      to   { transform: perspective(1200px) rotateY(0deg)  translateX(0);   opacity: 1; }
+    @keyframes glideInRight {
+      from { transform: translateX(18%) scale(0.985); opacity: 0.6; }
+      to   { transform: translateX(0) scale(1);       opacity: 1; }
     }
-    @keyframes bookFlipInLeft {
-      from { transform: perspective(1200px) rotateY(-16deg) translateX(-24%); opacity: 0.78; }
-      to   { transform: perspective(1200px) rotateY(0deg)   translateX(0);    opacity: 1; }
+    @keyframes glideInLeft {
+      from { transform: translateX(-18%) scale(0.985); opacity: 0.6; }
+      to   { transform: translateX(0) scale(1);        opacity: 1; }
     }
   `;
   document.head.appendChild(style);
 
-  // Play crisp arrival flip
+  // Subtle arrival animation
   const dir = sessionStorage.getItem('myhub_swipe_dir');
   if (dir === 'left' || dir === 'right') {
     const el = getTarget();
-    el.classList.add(dir === 'left' ? 'book-enter-right' : 'book-enter-left');
+    el.classList.add(dir === 'left' ? 'glide-in-right' : 'glide-in-left');
     el.addEventListener('animationend', () => {
-      el.classList.remove('book-enter-right', 'book-enter-left');
+      el.classList.remove('glide-in-right', 'glide-in-left');
       el.style.transform = '';
-      el.style.transformOrigin = '';
+      el.style.opacity = '';
     }, { once: true });
     sessionStorage.removeItem('myhub_swipe_dir');
   }
@@ -965,9 +979,9 @@ function closeRestoreOptions() {
     const dy = t.clientY - startY;
 
     if (!locked) {
-      if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+      if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
       locked = true;
-      horizontal = Math.abs(dx) > Math.abs(dy) * 0.65;
+      horizontal = Math.abs(dx) > Math.abs(dy) * 0.7;
       if (!horizontal) {
         tracking = false;
         return;
@@ -978,16 +992,14 @@ function closeRestoreOptions() {
     const atEnd = dx < 0 && currentIdx === PAGES.length - 1;
     const el = getTarget();
 
-    el.style.transformOrigin = dx < 0 ? 'left center' : 'right center';
-
-    const clamped = Math.max(-180, Math.min(180, dx));
-    const offset = (atStart || atEnd) ? clamped * 0.14 : clamped * 0.65;
-    const angle = (atStart || atEnd) ? -(clamped / 40) : -(clamped / 12);
+    // Smooth rubber-band damping
+    const offset = (atStart || atEnd) ? dx * 0.12 : dx * 0.48;
+    const scale = 1 - Math.min(0.025, Math.abs(offset) / 2600);
 
     lastDX = dx;
     el.style.transition = 'none';
-    el.style.transform = `perspective(1200px) translateX(${offset}px) rotateY(${angle}deg)`;
-    el.style.opacity = String(Math.max(0.78, 1 - Math.abs(offset) / 480));
+    el.style.transform = `translateX(${offset}px) scale(${scale})`;
+    el.style.opacity = String(Math.max(0.72, 1 - Math.abs(offset) / 560));
   }, { passive: true });
 
   document.addEventListener('touchend', () => {
@@ -1000,28 +1012,24 @@ function closeRestoreOptions() {
     const dt = Math.max(1, Date.now() - startTime);
     const velocity = Math.abs(lastDX) / dt;
 
-    // Ultra-sensitive: 15px drag OR an 8px quick flick
-    const trigger = Math.abs(lastDX) >= 15 || (Math.abs(lastDX) >= 8 && velocity > 0.2);
+    const trigger = Math.abs(lastDX) >= 18 || (Math.abs(lastDX) >= 10 && velocity > 0.22);
 
     if (trigger && lastDX < 0 && currentIdx < PAGES.length - 1) {
       sessionStorage.setItem('myhub_swipe_dir', 'left');
-      el.style.transition = 'transform 0.08s ease-out, opacity 0.08s ease-out';
-      el.style.transformOrigin = 'left center';
-      el.style.transform = 'perspective(1200px) translateX(-30%) rotateY(-16deg)';
-      el.style.opacity = '0.78';
-      setTimeout(() => { location.href = PAGES[currentIdx + 1]; }, 50);
+      el.style.transition = 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease';
+      el.style.transform = 'translateX(-22%) scale(0.975)';
+      el.style.opacity = '0.55';
+      setTimeout(() => { location.href = PAGES[currentIdx + 1]; }, 130);
     } else if (trigger && lastDX > 0 && currentIdx > 0) {
       sessionStorage.setItem('myhub_swipe_dir', 'right');
-      el.style.transition = 'transform 0.08s ease-out, opacity 0.08s ease-out';
-      el.style.transformOrigin = 'right center';
-      el.style.transform = 'perspective(1200px) translateX(30%) rotateY(16deg)';
-      el.style.opacity = '0.78';
-      setTimeout(() => { location.href = PAGES[currentIdx - 1]; }, 50);
+      el.style.transition = 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease';
+      el.style.transform = 'translateX(22%) scale(0.975)';
+      el.style.opacity = '0.55';
+      setTimeout(() => { location.href = PAGES[currentIdx - 1]; }, 130);
     } else {
-      el.style.transition = 'transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease';
+      el.style.transition = 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease';
       el.style.transform = '';
       el.style.opacity = '';
-      el.style.transformOrigin = '';
     }
   }, { passive: true });
 })();
