@@ -863,90 +863,14 @@ function closeRestoreOptions() {
   const choice = document.getElementById('restoreSheetOverlay');
   if (choice) choice.classList.remove('open');
 }
-/* ---------- 3D BOOK PAGE-TURN + ULTRA-SENSITIVE SWIPE ---------- */
-(function enableTabSwipe() {
-  const PAGES = ['index.html', 'studies.html', 'revise.html', 'coaching.html', 'vault.html'];
-  const currentFile = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const currentIdx = PAGES.indexOf(currentFile);
-  if (currentIdx === -1) return;
 
-  // Prefetch neighbor pages in the background for fast switching
-  [currentIdx - 1, currentIdx + 1].forEach(idx => {
-    if (idx >= 0 && idx < PAGES.length) {
-      const link = document.createElement('link');
-      link.rel = 'prefetch';
-      link.href = PAGES[idx];
-      document.head.appendChild(link);
-    }
-  });
 
-  const getTarget = () => document.querySelector('.app') || document.body;
 
-  const style = document.createElement('style');
-  style.textContent = `
-    /* Keep bottom nav strictly pinned and never clipped */
-    .bottom-nav {
-      position: fixed !important;
-      left: 0 !important;
-      right: 0 !important;
-      bottom: 0 !important;
-      transform: none !important;
-      z-index: 999 !important;
-    }
-    body {
-      perspective: 1200px;
-      overflow-x: hidden;
-    }
-    .app {
-      transform-style: preserve-3d;
-      backface-visibility: hidden;
-      overflow-x: clip;
-    }
-    .app.book-enter-right {
-      transform-origin: left center;
-      animation: bookFlipInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .app.book-enter-left {
-      transform-origin: right center;
-      animation: bookFlipInLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    @keyframes bookFlipInRight {
-      from { transform: rotateY(22deg) translateX(28%); opacity: 0.72; }
-      to   { transform: rotateY(0deg)  translateX(0);   opacity: 1; }
-    }
-    @keyframes bookFlipInLeft {
-      from { transform: rotateY(-22deg) translateX(-28%); opacity: 0.72; }
-      to   { transform: rotateY(0deg)   translateX(0);    opacity: 1; }
-    }
-  `;
-  document.head.appendChild(style);
 
-  // Move bottom-nav to <body> if accidentally nested inside .app
-  document.addEventListener('DOMContentLoaded', () => {
-    const nav = document.querySelector('.bottom-nav');
-    if (nav && nav.parentElement && nav.parentElement !== document.body) {
-      document.body.appendChild(nav);
-    }
-  });
 
-  // Play book-page arrival flip
-  const dir = sessionStorage.getItem('myhub_swipe_dir');
-  if (dir === 'left' || dir === 'right') {
-    const el = getTarget();
-    el.classList.add(dir === 'left' ? 'book-enter-right' : 'book-enter-left');
-    el.addEventListener('animationend', () => {
-      el.classList.remove('book-enter-right', 'book-enter-left');
-      el.style.transform = '';
-      el.style.transformOrigin = '';
-    }, { once: true });
-    sessionStorage.removeItem('myhub_swipe_dir');
-  }
 
-  let startX = 0, startY = 0, lastDX = 0, startTime = 0;
-  let tracking = false, locked = false, horizontal = false;
 
-  document.addEventListener('touchstart', (e) => {
-    if (e.target.closest('input, textarea, select, button, .sheet-overlay, .gsearch-overlay, #qaFab, .bottom-nav')) {
+    
 /* ---------- 3D BOOK PAGE-TURN + PINNED BOTTOM NAV (FIXED) ---------- */
 (function enableTabSwipe() {
   const PAGES = ['index.html', 'studies.html', 'revise.html', 'coaching.html', 'vault.html'];
