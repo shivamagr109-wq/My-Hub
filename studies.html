@@ -83,7 +83,30 @@
       transition: width 0.3s ease;
     }
 
-    /* Subject Accordions */
+    /* Level 1: Exam Accordion */
+    .exam-group {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      background: var(--card);
+    }
+    .exam-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 15px;
+      cursor: pointer;
+      user-select: none;
+      background: var(--surface-alt, rgba(2, 6, 23, 0.55));
+    }
+    .exam-title { font-size: 0.96rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .exam-meta { font-size: 0.73rem; color: var(--muted); margin-top: 3px; }
+    .exam-body { display: none; padding: 10px 10px 2px; border-top: 1px solid var(--border); }
+    .exam-group.open .exam-body { display: block; }
+    .exam-group.open > .exam-head .acc-caret { transform: rotate(180deg); }
+
+    /* Level 2: Subject Accordions */
     .acc-group {
       border: 1px solid var(--border);
       border-radius: 14px;
@@ -103,11 +126,11 @@
     .acc-title { font-size: 0.9rem; font-weight: 700; }
     .acc-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
     .acc-caret { font-size: 0.75rem; color: var(--muted); transition: transform 0.2s ease; }
-    .acc-group.open .acc-caret { transform: rotate(180deg); }
+    .acc-group.open > .acc-head .acc-caret { transform: rotate(180deg); }
     .acc-body { display: none; border-top: 1px solid var(--border); }
     .acc-group.open .acc-body { display: block; }
 
-    /* Compact Chapter Row (Anti-Mis-Tap) */
+    /* Level 3: Compact Chapter Row */
     .ch-row {
       display: flex;
       justify-content: space-between;
@@ -171,7 +194,7 @@
       display: none;
       align-items: flex-end;
       justify-content: center;
-      z-index: 120;
+      z-index: 9999;
     }
     .sheet-overlay.open { display: flex; }
     .sheet {
@@ -261,7 +284,6 @@
       box-shadow: inset 0 0 0 3px var(--surface-solid, #0f172a);
     }
 
-    /* 3-State Stage Buttons inside Chapter Sheet */
     .stage-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -356,7 +378,215 @@
       <div id="progMeta" style="font-size:0.75rem; color:var(--muted); margin-top:6px;">0 chapters tracked</div>
     </div>
 
-    <!-- Add Single Chapter (Collapsible for low clutter) -->
+    <!-- Add Single Chapter -->
+    <div class="card">
+      <details>
+        <summary style="cursor:pointer; font-size:0.8rem; font-weight:700; color:var(--accent); list-style:none;">
+          + Add Single Chapter Manually ▾
+        </summary>
+        <div style="margin-top:12px;">
+          <button type="button" class="picker-trigger" onclick="openSubjectPicker()">
+            <div>
+              <span class="sub-grp" id="pickedCourse">CA Final</span>
+              <span id="pickedSubject">FR — Financial Reporting</span>
+            </div>
+            <span class="picker-chevron">▼</span>
+          </button>
+          <input type="text" id="chapterInput" class="field" placeholder="Chapter / Topic name (e.g. Ind AS 115)" />
+          <button class="btn" onclick="addChapter()">+ Add Chapter</button>
+        </div>
+      </details>
+    </div>
+
+    <!-- Filter Tabs & Search -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="setFilter('All', this)">All</button>
+      <button class="tab-btn" onclick="setFilter('CA Final', this)">CA Final</button>
+      <button class="tab-btn" onclick="setFilter('SPOM', this)">SPOM</button>
+      <button class="tab-btn" onclick="setFilter('CS Exec', this)">CS Exec</button>
+      <button class="tab-btn" onclick="setFilter('IGNOU', this)">IGNOU</button>
+    </div>
+    <input type="text" id="searchInput" class="search-input" placeholder="Search subject, chapter, or note..." oninput="render()" />
+
+    <!-- Grouped 3-Level Accordions -->
+    <div id="accordionList"></div>
+  </div>
+
+  <!-- Subject Picker Bottom Sheet -->
+  <div id="subjectOverlay" class="sheet-overlay" onclick="if(event.target === this) closeSheet('subjectOverlay')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3>Select Subject</h3>
+        <button class="sheet-close" onclick="closeSheet('subjectOverlay')">✕</button>
+      </div>
+      <div class="sheet-body" id="subjectSheetBody"></div>
+    </div>
+  </div>
+
+  <!-- Chapter Detail Bottom Sheet -->
+  <div id="chapterOverlay" class="sheet-overlay" onclick="if(event.target === this) closeSheet('chapterOverlay')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div>
+          <span id="chSheetBadge" class="course-badge b-ca">CA Final</span>
+          <h3 id="chSheetTitle" style="margin-top:4px;">Chapter</h3>
+        </div>
+        <button class="sheet-close" onclick="closeSheet('chapterOverlay')">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div style="font-size:0.76rem; color:var(--muted); margin-bottom:4px;">
+          Last touched: <span id="chSheetTouched">Not started</span> • Total logged: <strong id="chSheetHours" class="stat-accent">0.0h</strong>
+        </div>
+        <div style="font-size:0.7rem; color:var(--muted); margin-bottom:6px;">Tap any stage to cycle: Not Started → In Progress → Done</div>
+
+        <div class="stage-grid" id="chStageGrid"></div>
+
+        <div class="grp-label" style="margin-left:0;">Progress Note (Multi-day tracker)</div>
+        <input type="text" id="chNoteInput" class="field" placeholder="e.g. Day 2 — Qs 1 to 12 done" onchange="saveChapterNote()" />
+
+        <button class="btn" onclick="jumpToTimer()">⏱ Start Timer for this Chapter</button>
+        <div class="sheet-actions">
+          <button class="btn-ghost" onclick="saveChapterNote(true)">Save Note</button>
+          <button class="btn-danger" onclick="deleteActiveChapter()">Delete Chapter</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bulk CSV Import Sheet -->
+  <div id="importOverlay" class="sheet-overlay" onclick="if(event.target === this) closeSheet('importOverlay')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3>Bulk Syllabus Import</h3>
+        <button class="sheet-close" onclick="closeSheet('importOverlay')">✕</button>
+      </div>
+      <div class="sheet-body">
+        <p style="font-size:0.78rem; color:var(--muted); line-height:1.45; margin-bottom:10px;">
+          Import a <strong>.csv</strong> file with 3 columns: <strong>Course, Subject, Chapter</strong>. Duplicates are skipped automatically.
+        </p>
+        <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" onchange="handleCSVFile(this)" />
+        <button class="btn" onclick="document.getElementById('csvFileInput').click()">📂 Choose Master .csv File</button>
+
+        <div class="grp-label" style="margin-left:0; margin-top:16px;">Or Paste CSV Lines Directly</div>
+        <textarea id="csvPasteBox" class="field" style="min-height:90px; font-size:0.76rem;" placeholder="CA Final,FR,Ind AS 115 — Revenue from Contracts&#10;CA Final,Audit,SA 200 — Overall Objectives"></textarea>
+        <button class="btn-ghost" style="width:100%;" onclick="handleCSVPaste()">Import Pasted Lines</button>
+
+        <div class="grp-label" style="margin-left:0; margin-top:16px;">Clear Course (Temporary Reset)</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn-danger" style="flex:1;" onclick="bulkDeleteCourse('CA Final')">CA Final</button>
+          <button class="btn-danger" style="flex:1;" onclick="bulkDeleteCourse('SPOM')">SPOM</button>
+          <button class="btn-danger" style="flex:1;" onclick="bulkDeleteCourse('CS Exec')">CS Exec</button>
+          <button class="btn-danger" style="flex:1;" onclick="bulkDeleteCourse('IGNOU')">IGNOU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a class="nav-item" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
+    <a class="nav-item active" href="studies.html"><span class="ico">📚</span><span>Studies</span></a>
+    <a class="nav-item" href="revise.html"><span class="ico">🧠</span><span>Revise</span></a>
+    <a class="nav-item" href="coaching.html"><span class="ico">🎓</span><span>Coach</span></a>
+    <a class="nav-item" href="vault.html"><span class="ico">✍️</span><span>Vault</span></a>
+  </nav>
+
+  <script src="app.js?v=21"></script>
+  <script>
+    const STUDY_GROUPS = [
+      {
+        course: 'CA Final',
+        group: 'CA Final (Group 1 & 2)',
+        items: [
+          { short: 'FR', label: 'FR — Financial Reporting' },
+          { short: 'AFM', label: 'AFM — Advanced Financial Mgmt' },
+          { short: 'Audit', label: 'Audit — Advanced Auditing' },
+          { short: 'DT', label: 'DT — Direct Tax Laws' },
+          { short: 'IDT', label: 'IDT — Indirect Tax Laws' },
+          { short: 'IBS', label: 'IBS — Integrated Business Solutions' }
+        ]
+      },
+      {
+        course: 'SPOM',
+        group: 'SPOM',
+        items: [
+          { short: 'Set A', label: 'Set A — Corporate & Economic Laws' },
+          { short: 'Set B', label: 'Set B — Strategic Cost Mgmt' },
+          { short: 'Set C', label: 'Set C — Valuation / Elective' },
+          { short: 'Set D', label: 'Set D — Elective' }
+        ]
+      },
+      {
+        course: 'CS Exec',
+        group: 'CS Executive — Group 1',
+        items: [
+          { short: 'JIGL', label: 'Paper 1: JIGL' },
+          { short: 'CL&P', label: 'Paper 2: Company Law & Practice' },
+          { short: 'SBILL', label: 'Paper 3: SBILL' },
+          { short: 'CAFM', label: 'Paper 4: Corporate Accounting & FM' }
+        ]
+      },
+      {
+        course: 'CS Exec',
+        group: 'CS Executive — Group 2',
+        items: [
+          { short: 'CMSL', label: 'Paper 5: Capital Market & Sec. Laws' },
+          { short: 'ECIPL', label: 'Paper 6: ECIPL' },
+          { short: 'TL&P', label: 'Paper 7: Tax Laws & Practice' }
+        ]
+      },
+      {
+        course: 'IGNOU',
+        group: 'Graduation',
+        items: [{ short: 'B.Com', label: 'IGNOU B.Com' }]
+      }
+    ];
+
+    const STAGES = [
+      { key: 'r1', label: '1st Read' },
+      { key: 'rev1', label: 'Rev 1' },
+      { key: 'rev2', label: 'Rev 2' },
+      { key: 'mock', label: 'Mock' }
+    ];
+
+    let selectedCourse = 'CA Final';
+    let selectedShort = 'FR';
+    let chapters = getData('studies', []);
+    let focusLogs = getData('focus', []);
+    let currentFilter = 'All';
+    let activeChapterId = null;
+    const openExams = new Set();
+    const openGroups = new Set();
+
+    function stageVal(v) {
+      if (v === true || v === 2) return 2;
+      if (v === 1) return 1;
+      return 0;
+    }
+    function stageLabel(val) {
+      if (val === 2) return 'Done';
+      if (val === 1) return 'In Progress';
+      return 'Not Started';
+    }
+    function chapterHours(id) {
+      const mins = focusLogs
+        .filter(f => String(f.chapterId) === String(id))
+        .reduce((s, f) => s + (f.minutes || 0), 0);
+      return mins / 60;
+    }
+    function badgeClass(course) {
+      if (course === 'SPOM') return 'b-spom';
+      if (course === 'CS Exec') return 'b-cs';
+      if (course === 'IGNOU') return 'b-ignou';
+      return 'b-ca';
+    }
+    function daysAgoText(iso) {
+      if (!iso) return 'Not started';
+      const d = Math.floor((Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24));
+      if (d === 0) return '<span style="color:var(--green);">Today</span>';
+     Chapter (Collapsible for low clutter) -->
     <div class="card">
       <details>
         <summary style="cursor:pointer; font-size:0.8rem; font-weight:700; color:var(--accent); list-style:none;">
