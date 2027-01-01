@@ -794,9 +794,20 @@ function applyRestoredData(rawJson, sourceLabel) {
   const watermark = parsed.backupMeta?.watermark ? `\nBackup date: ${parsed.backupMeta.watermark}` : '';
   const count = Object.keys(entries).length;
 
+  const currentTs = parseInt(localStorage.getItem(BACKUP_TS_KEY) || '0', 10);
+
   Object.entries(entries).forEach(([k, v]) => {
     if (typeof v === 'string') localStorage.setItem(k, v);
   });
+
+  const restoredTs = parseInt(localStorage.getItem(BACKUP_TS_KEY) || '0', 10);
+  if (currentTs > restoredTs) {
+    localStorage.setItem(BACKUP_TS_KEY, String(currentTs));
+  } else if (parsed.backupMeta?.iso) {
+    localStorage.setItem(BACKUP_TS_KEY, String(new Date(parsed.backupMeta.iso).getTime()));
+  }
+
+  updateBackupBadges();
 
   showStatusSheet({
     icon: '✓',
@@ -807,6 +818,7 @@ function applyRestoredData(rawJson, sourceLabel) {
     onClose: () => location.reload()
   });
 }
+
 
 async function restoreFromCloud() {
   const pin = await askPinSheet(
@@ -911,10 +923,14 @@ function closeRestoreOptions() {
       right: 0 !important;
       bottom: 0 !important;
       transform: none !important;
-      z-index: 9999 !important;
+      z-index: 10000 !important;
       view-transition-name: myhub-bottom-nav;
     }
-
+    .sheet-overlay,
+    #restoreSheetOverlay {
+      z-index: 10000 !important;
+    }
+    
     .app {
       overflow-x: clip;
       will-change: transform, opacity;
