@@ -446,7 +446,22 @@
         <div class="grp-label" style="margin-left:0;">Progress Note (Multi-day tracker)</div>
         <input type="text" id="chNoteInput" class="field" placeholder="e.g. Day 2 — Qs 1 to 12 done" onchange="saveChapterNote()" />
 
-        <button class="btn" onclick="jumpToTimer()">⏱ Start Timer for this Chapter</button>
+               <div style="border:1px solid var(--border); border-radius:12px; padding:10px; margin-bottom:10px; background:var(--surface-alt, rgba(2,6,23,0.45));">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:0.78rem; color:var(--accent);">Focus Timer</strong>
+            <span id="inlineTimerDisplay" style="font-size:1.1rem; font-weight:800; font-variant-numeric:tabular-nums;">25:00</span>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:8px;">
+            <button type="button" class="tab-btn active" id="tp25" onclick="setTimerPreset(25, this)">25 / 5</button>
+            <button type="button" class="tab-btn" id="tp50" onclick="setTimerPreset(50, this)">50 / 10</button>
+            <button type="button" class="tab-btn" id="tpSW" onclick="setTimerPreset(0, this)">Stopwatch</button>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn" id="inlineTimerBtn" style="flex:1;" onclick="toggleInlineTimer()">▶ Start</button>
+            <button type="button" class="btn-ghost" onclick="finishAndLogTimer()">■ Save &amp; Log</button>
+          </div>
+        </div>
+
         <div class="sheet-actions">
           <button class="btn-ghost" onclick="saveChapterNote(true)">Save Note</button>
           <button class="btn-danger" onclick="deleteActiveChapter()">Delete Chapter</button>
@@ -907,7 +922,64 @@
       if (!activeChapterId) return;
       location.href = `focus.html?chapterId=${encodeURIComponent(activeChapterId)}`;
     }
+    let tModeMins = 25, tSeconds = 25 * 60, tElapsed = 0, tInterval = null;
 
+    function formatTimer(sec) {
+      const m = Math.floor(sec / 60), s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+    function setTimerPreset(mins, el) {
+      stopInlineTimer();
+      tModeMins = mins; tElapsed = 0; tSeconds = mins > 0 ? mins * 60 : 0;
+      document.querySelectorAll('#tp25,#tp50,#tpSW').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      document.getElementById('inlineTimerDisplay').textContent = formatTimer(tSeconds);
+    }
+    function stopInlineTimer() {
+      if (tInterval) { clearInterval(tInterval); tInterval = null; }
+      const btn = document.getElementById('inlineTimerBtn');
+      if (btn) btn.textContent = '▶ Start';
+    }
+    function toggleInlineTimer() {
+      if (tInterval) { stopInlineTimer(); return; }
+      document.getElementById('inlineTimerBtn').textContent = '❚❚ Pause';
+      tInterval = setInterval(() => {
+        tElapsed++;
+        if (tModeMins > 0) {
+          tSeconds = Math.max(0, tSeconds - 1);
+          if (tSeconds === 0) finishAndLogTimer();
+        } else {
+          tSeconds++;
+        }
+        document.getElementById('inlineTimerDisplay').textContent = formatTimer(tSeconds);
+      }, 1000);
+    }
+    function finishAndLogTimer() {
+      stopInlineTimer();
+      const mins = Math.max(1, Math.round(tElapsed / 60));
+      if (tElapsed < 5 || !activeChapterId) return alert('Start the timer for at least a few seconds before logging.');
+      const c = chapters.find(x => x.id === activeChapterId);
+      if (!c) return;
+      const now = new Date();
+      focusLogs.unshift({
+        id: Date.now(), date: getTodayISO(),
+        time: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+        subject: `${c.course} — ${c.subject}`, chapterId: c.id, minutes: mins
+      });
+      setData('focus', focusLogs);
+      c.lastTouched = now.toISOString();
+      setData('studies', chapters);
+      tElapsed = 0; tSeconds = tModeMins > 0 ? tModeMins * 60 : 0;
+      document.getElementById('inlineTimerDisplay').textContent = formatTimer(tSeconds);
+      document.getElementById('chSheetHours').textContent = `${chapterHours(c.id).toFixed(1)}h`;
+      document.getElementById('chSheetTouched').innerHTML = daysAgoText(c.lastTouched);
+      render();
+      alert(`Logged ${mins} min to ${c.chapter}!`);
+    }
+
+
+
+    
     function deleteActiveChapter() {
       if (!confirm('Remove this chapter permanently?')) return;
       chapters = chapters.filter(c => c.id !== activeChapterId);
