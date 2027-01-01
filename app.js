@@ -863,3 +863,69 @@ function closeRestoreOptions() {
   const choice = document.getElementById('restoreSheetOverlay');
   if (choice) choice.classList.remove('open');
 }
+/* ---------- SWIPE NAVIGATION BETWEEN TABS ---------- */
+(function enableTabSwipe() {
+  const PAGES = ['index.html', 'studies.html', 'revise.html', 'coaching.html', 'vault.html'];
+  const currentFile = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  const currentIdx = PAGES.indexOf(currentFile);
+  if (currentIdx === -1) return;
+
+  // Smooth fade/slide-in when a page loads
+  const style = document.createElement('style');
+  style.textContent = `
+    body.slide-in-right { animation: hubSlideRight 0.22s ease-out; }
+    body.slide-in-left  { animation: hubSlideLeft 0.22s ease-out; }
+    @keyframes hubSlideRight { from { opacity: 0.4; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes hubSlideLeft  { from { opacity: 0.4; transform: translateX(-28px); } to { opacity: 1; transform: translateX(0); } }
+    body.slide-out-left  { transition: transform 0.16s ease, opacity 0.16s ease; transform: translateX(-36px); opacity: 0; }
+    body.slide-out-right { transition: transform 0.16s ease, opacity 0.16s ease; transform: translateX(36px); opacity: 0; }
+  `;
+  document.head.appendChild(style);
+
+  // Play arrival animation if we just swiped here
+  const dir = sessionStorage.getItem('myhub_swipe_dir');
+  if (dir === 'left' || dir === 'right') {
+    document.body.classList.add(dir === 'left' ? 'slide-in-right' : 'slide-in-left');
+    sessionStorage.removeItem('myhub_swipe_dir');
+  }
+
+  let startX = 0, startY = 0, tracking = false;
+
+  document.addEventListener('touchstart', (e) => {
+    // Ignore swipes inside inputs, textareas, bottom sheets, or the draggable + button
+    if (e.target.closest('input, textarea, select, button, .sheet-overlay, .gsearch-overlay, #qaFab')) {
+      tracking = false;
+      return;
+    }
+    const t = e.touches[0];
+    if (!t) return;
+    startX = t.clientX;
+    startY = t.clientY;
+    tracking = true;
+  }, { passive: true });
+
+  document.addEventListener('touchend', (e) => {
+    if (!tracking) return;
+    tracking = false;
+    const t = e.changedTouches[0];
+    if (!t) return;
+
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+
+    // Require a clear horizontal swipe (> 75px) that isn't a vertical scroll
+    if (Math.abs(dx) < 75 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+
+    if (dx < 0 && currentIdx < PAGES.length - 1) {
+      // Swiped LEFT -> go to NEXT tab
+      sessionStorage.setItem('myhub_swipe_dir', 'left');
+      document.body.classList.add('slide-out-left');
+      setTimeout(() => { location.href = PAGES[currentIdx + 1]; }, 140);
+    } else if (dx > 0 && currentIdx > 0) {
+      // Swiped RIGHT -> go to PREVIOUS tab
+      sessionStorage.setItem('myhub_swipe_dir', 'right');
+      document.body.classList.add('slide-out-right');
+      setTimeout(() => { location.href = PAGES[currentIdx - 1]; }, 140);
+    }
+  }, { passive: true });
+})();
