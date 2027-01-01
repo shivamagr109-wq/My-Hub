@@ -28,6 +28,13 @@ const THEMES = {
     glow: 'rgba(251, 191, 36, 0.35)',
     bgTint: 'radial-gradient(circle at 12% 8%, rgba(251, 191, 36, 0.28), transparent 52%), radial-gradient(circle at 90% 92%, rgba(251, 146, 60, 0.24), transparent 52%)'
   }
+    slate: {
+    accent: '#94a3b8',
+    accent2: '#64748b',
+    glow: 'rgba(148, 163, 184, 0.32)',
+    bgTint: 'radial-gradient(circle at 12% 8%, rgba(148, 163, 184, 0.24), transparent 52%), radial-gradient(circle at 90% 92%, rgba(100, 116, 139, 0.22), transparent 52%)'
+}
+
 };
 
 
@@ -875,9 +882,40 @@ function closeRestoreOptions() {
   const choice = document.getElementById('restoreSheetOverlay');
   if (choice) choice.classList.remove('open');
 }
+function backupToDevice() {
+  const { fileName, watermark, json } = buildBackupPayload();
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  localStorage.setItem(BACKUP_TS_KEY, String(Date.now()));
+  updateBackupBadges();
+  showStatusSheet({
+    icon: '📱',
+    color: 'var(--green, #34d399)',
+    title: 'Device Backup Saved',
+    message: `Downloaded: ${fileName}\nWatermark: ${watermark}`,
+    btnText: 'Done'
+  });
+}
+
+function openBackupOptions() {
+  const choice = document.getElementById('backupSheetOverlay');
+  if (choice) choice.classList.add('open');
+}
+
+function closeBackupOptions() {
+  const choice = document.getElementById('backupSheetOverlay');
+  if (choice) choice.classList.remove('open');
+}
 
 
-
+  
 
 
 
