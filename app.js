@@ -863,45 +863,90 @@ function closeRestoreOptions() {
   const choice = document.getElementById('restoreSheetOverlay');
   if (choice) choice.classList.remove('open');
 }
-/* ---------- LIVE SENSITIVE SWIPE NAVIGATION BETWEEN TABS ---------- */
+/* ---------- 3D BOOK PAGE-TURN + ULTRA-SENSITIVE SWIPE ---------- */
 (function enableTabSwipe() {
   const PAGES = ['index.html', 'studies.html', 'revise.html', 'coaching.html', 'vault.html'];
   const currentFile = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   const currentIdx = PAGES.indexOf(currentFile);
   if (currentIdx === -1) return;
 
-  // Target only the main .app container so the bottom nav stays rock-solid
+  // Prefetch neighbor pages in the background for fast switching
+  [currentIdx - 1, currentIdx + 1].forEach(idx => {
+    if (idx >= 0 && idx < PAGES.length) {
+      const link = document.createElement('link');
+      link.rel = 'prefetch';
+      link.href = PAGES[idx];
+      document.head.appendChild(link);
+    }
+  });
+
   const getTarget = () => document.querySelector('.app') || document.body;
 
   const style = document.createElement('style');
   style.textContent = `
-    .app { will-change: transform, opacity; }
-    .app.swipe-enter-right { animation: hubEnterRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .app.swipe-enter-left  { animation: hubEnterLeft  0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    @keyframes hubEnterRight {
-      from { transform: translateX(42%); opacity: 0.75; }
-      to   { transform: translateX(0);   opacity: 1; }
+    /* Keep bottom nav strictly pinned and never clipped */
+    .bottom-nav {
+      position: fixed !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      transform: none !important;
+      z-index: 999 !important;
     }
-    @keyframes hubEnterLeft {
-      from { transform: translateX(-42%); opacity: 0.75; }
-      to   { transform: translateX(0);    opacity: 1; }
+    body {
+      perspective: 1200px;
+      overflow-x: hidden;
+    }
+    .app {
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      overflow-x: clip;
+    }
+    .app.book-enter-right {
+      transform-origin: left center;
+      animation: bookFlipInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .app.book-enter-left {
+      transform-origin: right center;
+      animation: bookFlipInLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes bookFlipInRight {
+      from { transform: rotateY(22deg) translateX(28%); opacity: 0.72; }
+      to   { transform: rotateY(0deg)  translateX(0);   opacity: 1; }
+    }
+    @keyframes bookFlipInLeft {
+      from { transform: rotateY(-22deg) translateX(-28%); opacity: 0.72; }
+      to   { transform: rotateY(0deg)   translateX(0);    opacity: 1; }
     }
   `;
   document.head.appendChild(style);
 
-  // Smooth arrival slide when the new page opens
+  // Move bottom-nav to <body> if accidentally nested inside .app
+  document.addEventListener('DOMContentLoaded', () => {
+    const nav = document.querySelector('.bottom-nav');
+    if (nav && nav.parentElement && nav.parentElement !== document.body) {
+      document.body.appendChild(nav);
+    }
+  });
+
+  // Play book-page arrival flip
   const dir = sessionStorage.getItem('myhub_swipe_dir');
   if (dir === 'left' || dir === 'right') {
     const el = getTarget();
-    el.classList.add(dir === 'left' ? 'swipe-enter-right' : 'swipe-enter-left');
+    el.classList.add(dir === 'left' ? 'book-enter-right' : 'book-enter-left');
+    el.addEventListener('animationend', () => {
+      el.classList.remove('book-enter-right', 'book-enter-left');
+      el.style.transform = '';
+      el.style.transformOrigin = '';
+    }, { once: true });
     sessionStorage.removeItem('myhub_swipe_dir');
   }
 
-  let startX = 0, startY = 0, lastDX = 0;
+  let startX = 0, startY = 0, lastDX = 0, startTime = 0;
   let tracking = false, locked = false, horizontal = false;
 
   document.addEventListener('touchstart', (e) => {
-    if (e.target.closest('input, textarea, select, button, .sheet-overlay, .gsearch-overlay, #qaFab')) {
+    if (e.target.closest('input, textarea, select, button, .sheet-overlay, .gsearch-overlay, #qaFab, .bottom-nav')) {
       tracking = false;
       return;
     }
@@ -910,6 +955,7 @@ function closeRestoreOptions() {
     startX = t.clientX;
     startY = t.clientY;
     lastDX = 0;
+    startTime = Date.now();
     tracking = true;
     locked = false;
     horizontal = false;
@@ -924,24 +970,29 @@ function closeRestoreOptions() {
     const dy = t.clientY - startY;
 
     if (!locked) {
-      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
       locked = true;
-      horizontal = Math.abs(dx) > Math.abs(dy) * 0.9;
+      horizontal = Math.abs(dx) > Math.abs(dy) * 0.65;
       if (!horizontal) {
         tracking = false;
         return;
       }
     }
 
-    // Resist edge swipes gently so you feel the boundary
     const atStart = dx > 0 && currentIdx === 0;
     const atEnd = dx < 0 && currentIdx === PAGES.length - 1;
-    const offset = (atStart || atEnd) ? dx * 0.22 : dx * 0.65;
+    const el = getTarget();
+
+    // Pivot like a book spine: left swipe turns from left edge, right swipe from right edge
+    el.style.transformOrigin = dx < 0 ? 'left center' : 'right center';
+
+    const clamped = Math.max(-180, Math.min(180, dx));
+    const offset = (atStart || atEnd) ? clamped * 0.14 : clamped * 0.65;
+    const angle = (atStart || atEnd) ? -(clamped / 40) : -(clamped / 11);
 
     lastDX = dx;
-    const el = getTarget();
     el.style.transition = 'none';
-    el.style.transform = `translateX(${offset}px)`;
+    el.style.transform = `translateX(${offset}px) rotateY(${angle}deg)`;
     el.style.opacity = String(Math.max(0.75, 1 - Math.abs(offset) / 480));
   }, { passive: true });
 
@@ -952,26 +1003,31 @@ function closeRestoreOptions() {
     }
     tracking = false;
     const el = getTarget();
+    const dt = Math.max(1, Date.now() - startTime);
+    const velocity = Math.abs(lastDX) / dt;
 
-    // Very sensitive trigger: just 38px horizontal flick
-    if (lastDX <= -38 && currentIdx < PAGES.length - 1) {
+    // Ultra-sensitive: 15px drag OR an 8px quick flick
+    const trigger = Math.abs(lastDX) >= 15 || (Math.abs(lastDX) >= 8 && velocity > 0.2);
+
+    if (trigger && lastDX < 0 && currentIdx < PAGES.length - 1) {
       sessionStorage.setItem('myhub_swipe_dir', 'left');
-      el.style.transition = 'transform 0.16s cubic-bezier(0.4, 0, 1, 1), opacity 0.16s ease';
-      el.style.transform = 'translateX(-48%)';
+      el.style.transition = 'transform 0.14s ease-out, opacity 0.14s ease-out';
+      el.style.transformOrigin = 'left center';
+      el.style.transform = 'translateX(-38%) rotateY(-22deg)';
       el.style.opacity = '0.7';
-      setTimeout(() => { location.href = PAGES[currentIdx + 1]; }, 120);
-    } else if (lastDX >= 38 && currentIdx > 0) {
+      setTimeout(() => { location.href = PAGES[currentIdx + 1]; }, 110);
+    } else if (trigger && lastDX > 0 && currentIdx > 0) {
       sessionStorage.setItem('myhub_swipe_dir', 'right');
-      el.style.transition = 'transform 0.16s cubic-bezier(0.4, 0, 1, 1), opacity 0.16s ease';
-      el.style.transform = 'translateX(48%)';
+      el.style.transition = 'transform 0.14s ease-out, opacity 0.14s ease-out';
+      el.style.transformOrigin = 'right center';
+      el.style.transform = 'translateX(38%) rotateY(22deg)';
       el.style.opacity = '0.7';
-      setTimeout(() => { location.href = PAGES[currentIdx - 1]; }, 120);
+      setTimeout(() => { location.href = PAGES[currentIdx - 1]; }, 110);
     } else {
-      // Snap back smoothly if swipe was too tiny
-      el.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
-      el.style.transform = 'translateX(0)';
-      el.style.opacity = '1';
+      el.style.transition = 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease';
+      el.style.transform = '';
+      el.style.opacity = '';
+      el.style.transformOrigin = '';
     }
   }, { passive: true });
 })();
-
