@@ -525,4 +525,626 @@
   <div id="logSessionSheet" class="sheet-overlay" onclick="if(event.target===this) closeOverlay('logSessionSheet')">
     <div class="sheet">
       <div class="sheet-handle"></div>
-      <d
+            <div class="sheet-head">
+        <h3>Log Session</h3>
+        <button class="sheet-close" onclick="closeOverlay('logSessionSheet')">✕</button>
+      </div>
+      <div class="sheet-body">
+        <label class="field-label" for="logStudent">Student Name (select or type)</label>
+        <input type="text" id="logStudent" class="field" list="studentSuggestions" oninput="autoFillStudent('logStudent','log')" />
+        <div class="row-2">
+          <div>
+            <label class="field-label">Class</label>
+            <button type="button" class="picker-btn placeholder" id="logClsBtn" onclick="openClassPicker('log')">
+              <span id="logClsLabel">Select Class</span><span class="picker-chev">▼</span>
+            </button>
+          </div>
+          <div>
+            <label class="field-label">Subject</label>
+            <button type="button" class="picker-btn placeholder" id="logSubBtn" onclick="openSubjectPicker('log')">
+              <span id="logSubLabel">Select Subject</span><span class="picker-chev">▼</span>
+            </button>
+          </div>
+        </div>
+        <input type="text" id="logSubCustom" class="field hidden" placeholder="Type custom subject name" />
+        <label class="field-label" for="logTopic">What Was Taught (Chapter / Topic)</label>
+        <input type="text" id="logTopic" class="field" />
+        <label class="field-label" for="logNote">Homework / Next Step (optional)</label>
+        <input type="text" id="logNote" class="field" />
+        <button class="btn" onclick="saveSession()">Save Session</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pickerSheet" class="sheet-overlay picker-layer" onclick="if(event.target===this) closeOverlay('pickerSheet')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3 id="pickerTitle">Select</h3>
+        <button class="sheet-close" onclick="closeOverlay('pickerSheet')">✕</button>
+      </div>
+      <div class="sheet-body" id="pickerBody"></div>
+    </div>
+  </div>
+
+  <div id="readerOverlay" class="sheet-overlay" onclick="if(event.target===this) closeOverlay('readerOverlay')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div>
+          <span id="rdBadge" class="cls-badge">Class</span>
+          <h3 id="rdTitle" style="margin-top:4px; font-size:1rem;">Topic</h3>
+        </div>
+        <button class="sheet-close" onclick="closeOverlay('readerOverlay')">✕</button>
+      </div>
+      <div class="sheet-body" id="rdBody" style="white-space:pre-wrap;"></div>
+    </div>
+  </div>
+
+  <div id="pinOverlay" class="sheet-overlay picker-layer" onclick="if(event.target===this) closeOverlay('pinOverlay')">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3>🔒 Enter Upload PIN</h3>
+        <button class="sheet-close" onclick="closeOverlay('pinOverlay')">✕</button>
+      </div>
+      <input type="password" id="modalPinInput" class="field" inputmode="numeric" style="text-align:center; font-size:1.1rem; letter-spacing:4px;" onkeydown="if(event.key==='Enter') confirmPinAndPickFile()" />
+      <button type="button" class="btn" onclick="confirmPinAndPickFile()">Unlock &amp; Select PDF</button>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <a class="nav-item" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
+    <a class="nav-item" href="studies.html"><span class="ico">📚</span><span>Studies</span></a>
+    <a class="nav-item" href="revise.html"><span class="ico">🧠</span><span>Revise</span></a>
+    <a class="nav-item active" href="coaching.html"><span class="ico">🎓</span><span>Coach</span></a>
+    <a class="nav-item" href="vault.html"><span class="ico">✍️</span><span>Vault</span></a>
+  </nav>
+
+  <script src="app.js?v=23"></script>
+  <script>
+    const GAS_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbzN9sWCljP5y6nDxuBrGNYIabCWjVRX8LvVGZ2CEZQ-z7yUEvC8g3m8CzVuaNPwbegS9Q/exec';
+    const CLASS_LIST = ['Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12'];
+    const SUBJECTS_BY_CLASS = {
+      'Class 6':  ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer Applications', 'Other...'],
+      'Class 7':  ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer Applications', 'Other...'],
+      'Class 8':  ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer (Java / Python / HTML)', 'Other...'],
+      'Class 9':  ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer (Java / Python)', 'Other...'],
+      'Class 10': ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'English Language', 'English Literature', 'History & Civics', 'Geography', 'Hindi', 'Computer (Java / Python)', 'Other...'],
+      'Class 11': ['Accountancy', 'Economics', 'Commerce', 'Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi', 'Computer Science', 'Other...'],
+      'Class 12': ['Accountancy', 'Economics', 'Commerce', 'Mathematics', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi', 'Computer Science', 'Other...']
+    };
+
+    const KEYS = {
+      coaching: 'myhub_coaching_v1',
+      coaching_notes: 'myhub_coaching_notes_v1',
+      coaching_marks: 'myhub_coaching_marks_v1',
+      roster: 'myhub_students_roster_v1'
+    };
+    function safeGet(key, fallback) {
+      try {
+        if (typeof getData === 'function' && key !== 'roster') return getData(key, fallback);
+        const raw = localStorage.getItem(KEYS[key] || key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch { return fallback; }
+    }
+    function safeSet(key, val) {
+      if (typeof setData === 'function' && key !== 'roster') { setData(key, val); return; }
+      localStorage.setItem(KEYS[key] || key, JSON.stringify(val));
+    }
+    function todayISO() {
+      if (typeof getTodayISO === 'function') return getTodayISO();
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    const formState = {
+      newStu: { cls: '' },
+      log:    { cls: '', sub: '' },
+      note:   { cls: '', sub: '' },
+      mk:     { cls: '', sub: '' },
+      dt:     { cls: '' }
+    };
+    const filters = { stu: 'All', note: 'All', mark: 'All' };
+    let lessons = safeGet('coaching', []);
+    let notes = safeGet('coaching_notes', []);
+    let marks = safeGet('coaching_marks', []);
+    let roster = safeGet('roster', {});
+    let pendingUploadPin = '';
+    let activeStudentName = null;
+    let activeDetailTab = 'logs';
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function saveRoster() { safeSet('roster', roster); }
+    function stuKey(name) { return String(name || '').trim().toLowerCase(); }
+    function openOverlay(id) { document.getElementById(id).classList.add('open'); }
+    function closeOverlay(id) { document.getElementById(id).classList.remove('open'); }
+
+    function setPickerDisplay(prefix, field, value) {
+      formState[prefix][field] = value;
+      const lbl = document.getElementById(`${prefix}${field === 'cls' ? 'Cls' : 'Sub'}Label`);
+      const btn = document.getElementById(`${prefix}${field === 'cls' ? 'Cls' : 'Sub'}Btn`);
+      if (lbl) lbl.textContent = value || (field === 'cls' ? 'Select Class' : 'Select Subject');
+      if (btn) btn.classList.toggle('placeholder', !value);
+    }
+
+
+
+
+
+        function openFilterPicker(which) {
+      const current = filters[which];
+      const opts = ['All', ...CLASS_LIST];
+      document.getElementById('pickerTitle').textContent = 'Filter by Class';
+      document.getElementById('pickerBody').innerHTML = opts.map(c => `
+        <button type="button" class="opt-item ${current === c ? 'selected' : ''}" onclick="chooseFilter('${which}','${c}')">
+          <span>${c === 'All' ? 'All Classes' : c}</span><span class="opt-dot"></span>
+        </button>
+      `).join('');
+      openOverlay('pickerSheet');
+    }
+
+    function chooseFilter(which, val) {
+      filters[which] = val;
+      const lbl = document.getElementById(`${which}FilterLabel`);
+      const btn = document.getElementById(`${which}FilterBtn`);
+      if (lbl) lbl.textContent = val === 'All' ? 'All Classes' : val;
+      if (btn) btn.classList.toggle('active', val !== 'All');
+      closeOverlay('pickerSheet');
+      if (which === 'stu') renderStudentDirectory();
+      if (which === 'note') renderNotes();
+      if (which === 'mark') renderStudentsMarks();
+    }
+
+    function openClassPicker(prefix) {
+      const current = formState[prefix].cls;
+      document.getElementById('pickerTitle').textContent = 'Select Class';
+      document.getElementById('pickerBody').innerHTML = CLASS_LIST.map(c => `
+        <button type="button" class="opt-item ${current === c ? 'selected' : ''}" onclick="chooseClass('${prefix}','${c}')">
+          <span>${c}</span><span class="opt-dot"></span>
+        </button>
+      `).join('');
+      openOverlay('pickerSheet');
+    }
+
+    function chooseClass(prefix, cls) {
+      setPickerDisplay(prefix, 'cls', cls);
+      if (prefix === 'dt' && activeStudentName) {
+        roster[stuKey(activeStudentName)] = { name: activeStudentName, cls };
+        saveRoster();
+        renderStudentDetail();
+      } else if (prefix !== 'newStu') {
+        setPickerDisplay(prefix, 'sub', '');
+        const custom = document.getElementById(`${prefix}SubCustom`);
+        if (custom) { custom.classList.add('hidden'); custom.value = ''; }
+      }
+      closeOverlay('pickerSheet');
+    }
+
+    function openSubjectPicker(prefix) {
+      const cls = formState[prefix].cls;
+      if (!cls) return alert('Please select a Class first.');
+      const list = SUBJECTS_BY_CLASS[cls] || ['General', 'Other...'];
+      const current = formState[prefix].sub;
+      document.getElementById('pickerTitle').textContent = `${cls} — Select Subject`;
+      document.getElementById('pickerBody').innerHTML = list.map(s => `
+        <button type="button" class="opt-item ${current === s ? 'selected' : ''}" onclick="chooseSubject('${prefix}','${s.replace(/'/g, "\\'")}')">
+          <span>${s}</span><span class="opt-dot"></span>
+        </button>
+      `).join('');
+      openOverlay('pickerSheet');
+    }
+
+    function chooseSubject(prefix, sub) {
+      setPickerDisplay(prefix, 'sub', sub);
+      const custom = document.getElementById(`${prefix}SubCustom`);
+      if (custom) {
+        const isOther = sub === 'Other...';
+        custom.classList.toggle('hidden', !isOther);
+        if (isOther) setTimeout(() => custom.focus(), 60);
+      }
+      closeOverlay('pickerSheet');
+    }
+
+    function getSubjectVal(prefix) {
+      const val = formState[prefix].sub;
+      if (val === 'Other...') return (document.getElementById(`${prefix}SubCustom`)?.value || '').trim();
+      return val;
+    }
+
+    function getAllStudentsMap() {
+      const map = new Map();
+      const touch = (name, cls) => {
+        const clean = String(name || '').trim();
+        if (!clean) return;
+        const k = stuKey(clean);
+        if (!map.has(k)) {
+          map.set(k, { name: clean, cls: roster[k]?.cls || cls || '', lessons: [], docs: [], tests: [] });
+        }
+        return map.get(k);
+      };
+      Object.values(roster).forEach(r => touch(r.name, r.cls));
+      lessons.forEach(l => { if (l.student) touch(l.student, l.cls)?.lessons.push(l); });
+      notes.forEach(n => { if (n.student) touch(n.student, n.cls)?.docs.push(n); });
+      marks.forEach(m => { if (m.student) touch(m.student, m.cls)?.tests.push(m); });
+
+      document.getElementById('studentSuggestions').innerHTML = Array.from(map.values())
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map(s => `<option value="${escapeHtml(s.name)}">`).join('');
+      return map;
+    }
+
+    function autoFillStudent(inputId, prefix) {
+      const name = document.getElementById(inputId).value.trim();
+      const s = getAllStudentsMap().get(stuKey(name));
+      if (s && s.cls && formState[prefix].cls !== s.cls) {
+        setPickerDisplay(prefix, 'cls', s.cls);
+        setPickerDisplay(prefix, 'sub', '');
+      }
+    }
+
+    function switchTab(tab, el) {
+      document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+      const map = { students: 'tabStudents', notes: 'tabNotes', marks: 'tabMarks' };
+      Object.entries(map).forEach(([key, id]) => {
+        const node = document.getElementById(id);
+        if (!node) return;
+        const show = key === tab;
+        node.classList.toggle('hidden', !show);
+        node.style.display = show ? 'block' : 'none';
+      });
+      if (tab === 'students') { closeStudentDetail(); renderStudentDirectory(); }
+      if (tab === 'notes') renderNotes();
+      if (tab === 'marks') renderStudentsMarks();
+    }
+
+    function openAddStudentSheet() {
+      document.getElementById('newStuName').value = '';
+      setPickerDisplay('newStu', 'cls', '');
+      openOverlay('addStudentSheet');
+      setTimeout(() => document.getElementById('newStuName').focus(), 80);
+    }
+
+    function saveNewStudent() {
+      const name = document.getElementById('newStuName').value.trim();
+      const cls = formState.newStu.cls;
+      if (!name || !cls) return alert('Please enter Student Name and select a Class.');
+      roster[stuKey(name)] = { name, cls };
+      saveRoster();
+      closeOverlay('addStudentSheet');
+      renderStudentDirectory();
+    }
+
+    function openLogSessionSheet(prefillName = '') {
+      document.getElementById('logStudent').value = prefillName || '';
+      setPickerDisplay('log', 'cls', '');
+      setPickerDisplay('log', 'sub', '');
+      document.getElementById('logTopic').value = '';
+      document.getElementById('logNote').value = '';
+      const custom = document.getElementById('logSubCustom');
+      custom.classList.add('hidden'); custom.value = '';
+      if (prefillName) autoFillStudent('logStudent', 'log');
+      openOverlay('logSessionSheet');
+    }
+
+    function saveSession() {
+      const student = document.getElementById('logStudent').value.trim();
+      const cls = formState.log.cls;
+      const subject = getSubjectVal('log');
+      const topic = document.getElementById('logTopic').value.trim();
+      const note = document.getElementById('logNote').value.trim();
+      if (!cls || !subject || !topic) return alert('Please select Class, Subject, and enter what was taught.');
+      if (student) { roster[stuKey(student)] = { name: student, cls }; saveRoster(); }
+      lessons.unshift({ id: Date.now(), date: todayISO(), student, cls, subject, topic, note });
+      safeSet('coaching', lessons);
+      closeOverlay('logSessionSheet');
+      renderStudentDirectory();
+      if (activeStudentName && stuKey(activeStudentName) === stuKey(student)) renderStudentDetail();
+    }
+
+    function renderStudentDirectory() {
+      const map = getAllStudentsMap();
+      const q = (document.getElementById('stuDirSearch').value || '').trim().toLowerCase();
+      document.getElementById('totalStudents').textContent = map.size;
+      document.getElementById('totalLessons').textContent = lessons.length;
+
+      const list = Array.from(map.values())
+        .filter(s => (filters.stu === 'All' || s.cls === filters.stu) && (!q || s.name.toLowerCase().includes(q)))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      document.getElementById('studentDirList').innerHTML = list.length ? list.map(s => {
+        const totalScored = s.tests.reduce((sum, t) => sum + Number(t.scored), 0);
+        const totalOut = s.tests.reduce((sum, t) => sum + Number(t.outOf), 0);
+        const avg = totalOut > 0 ? `${Math.round((totalScored / totalOut) * 100)}%` : '—';
+        const classDocs = notes.filter(n => !n.student && n.cls === s.cls).length;
+        return `
+          <button type="button" class="student-card" onclick="openStudentDetail('${s.name.replace(/'/g, "\\'")}')">
+            <div>
+              <div class="student-name">${escapeHtml(s.name)}</div>
+              <div class="lesson-meta">
+                <span class="cls-badge">${escapeHtml(s.cls || 'No Class')}</span>
+                ${s.lessons.length} sessions • ${s.docs.length + classDocs} PDFs
+              </div>
+            </div>
+            <div class="student-avg">${avg}<div class="lesson-meta" style="margin-top:0;">Open →</div></div>
+          </button>
+        `;
+      }).join('') : '<div class="empty">No students yet. Tap "+ Add Student" above.</div>';
+    }
+
+    function openStudentDetail(name) {
+      activeStudentName = name;
+      activeDetailTab = 'logs';
+      const lv = document.getElementById('studentsListView');
+      const dv = document.getElementById('studentDetailView');
+      lv.classList.add('hidden'); lv.style.display = 'none';
+      dv.classList.remove('hidden'); dv.style.display = 'block';
+      renderStudentDetail();
+    }
+
+    function closeStudentDetail() {
+      activeStudentName = null;
+      const lv = document.getElementById('studentsListView');
+      const dv = document.getElementById('studentDetailView');
+      dv.classList.add('hidden'); dv.style.display = 'none';
+      lv.classList.remove('hidden'); lv.style.display = 'block';
+      renderStudentDirectory();
+    }
+
+    function setDetailTab(tab) {
+      activeDetailTab = tab;
+      document.getElementById('dtTabLogs').classList.toggle('active', tab === 'logs');
+      document.getElementById('dtTabDocs').classList.toggle('active', tab === 'docs');
+      document.getElementById('dtTabMarks').classList.toggle('active', tab === 'marks');
+      renderStudentDetail();
+    }
+
+    function renderStudentDetail() {
+      if (!activeStudentName) return;
+      const s = getAllStudentsMap().get(stuKey(activeStudentName));
+      if (!s) return closeStudentDetail();
+
+      document.getElementById('dtName').textContent = s.name;
+      document.getElementById('dtMeta').textContent = `${s.cls || 'No Class'} • Student Profile`;
+      setPickerDisplay('dt', 'cls', s.cls || '');
+
+      const sDocs = notes.filter(n => stuKey(n.student) === stuKey(s.name) || (!n.student && n.cls === s.cls));
+      const sLogs = lessons.filter(l => stuKey(l.student) === stuKey(s.name) || (!l.student && l.cls === s.cls));
+      const totalScored = s.tests.reduce((sum, t) => sum + Number(t.scored), 0);
+      const totalOut = s.tests.reduce((sum, t) => sum + Number(t.outOf), 0);
+      const avg = totalOut > 0 ? Math.round((totalScored / totalOut) * 100) : 0;
+
+      document.getElementById('dtSessions').textContent = sLogs.length;
+      document.getElementById('dtDocs').textContent = sDocs.length;
+      document.getElementById('dtAvg').textContent = `${avg}%`;
+
+      const box = document.getElementById('dtContent');
+      if (activeDetailTab === 'logs') {
+        box.innerHTML = sLogs.length ? sLogs.map(l => `
+          <div class="lesson-card">
+            <div class="lesson-head">
+              <div>
+                <span class="cls-badge">${escapeHtml(l.cls)}</span>
+                ${l.student ? `<span class="stu-badge">${escapeHtml(l.student)}</span>` : '<span class="stu-badge">Whole Class</span>'}
+                <strong>${escapeHtml(l.subject)} — ${escapeHtml(l.topic)}</strong>
+                <div class="lesson-meta">${l.date}</div>
+              </div>
+              <button class="del-btn" onclick="deleteLesson(${l.id})">✕</button>
+            </div>
+            ${l.note ? `<div class="lesson-note">↳ ${escapeHtml(l.note)}</div>` : ''}
+          </div>
+        `).join('') : '<div class="empty">No sessions logged yet.</div>';
+      } else if (activeDetailTab === 'docs') {
+        box.innerHTML = sDocs.length ? sDocs.map(n => `
+          <div class="note-card">
+            <div class="lesson-head">
+              <div>
+                <span class="cls-badge">${escapeHtml(n.cls)}</span>
+                ${n.student ? `<span class="stu-badge">${escapeHtml(n.student)}</span>` : '<span class="stu-badge">Whole Class</span>'}
+                <strong>${escapeHtml(n.subject)} — ${escapeHtml(n.topic)}</strong>
+                <div class="lesson-meta">${n.date}</div>
+              </div>
+            </div>
+            <div class="note-actions">
+              ${n.body ? `<button class="chip-btn" onclick="openReader(${n.id})">📖 Read</button>` : ''}
+              ${n.pdfUrl ? `<a class="chip-btn primary" href="${n.pdfUrl}" target="_blank">📄 Open PDF</a>` : ''}
+            </div>
+          </div>
+        `).join('') : '<div class="empty">No notes or PDFs assigned yet.</div>';
+      } else {
+        box.innerHTML = s.tests.length ? s.tests.map(t => {
+          const pct = Math.round((t.scored / t.outOf) * 100);
+          return `
+            <div class="lesson-card">
+              <div class="lesson-head">
+                <div>
+                  <span class="cls-badge">${escapeHtml(t.subject)}</span>
+                  <strong>${escapeHtml(t.chapter)}</strong>
+                  <div class="lesson-meta">${t.date}</div>
+                </div>
+                <strong style="color:${pct < 60 ? 'var(--rose)' : 'var(--accent)'};">${t.scored}/${t.outOf} (${pct}%)</strong>
+              </div>
+              ${t.note ? `<div class="lesson-note">↳ ${escapeHtml(t.note)}</div>` : ''}
+            </div>
+          `;
+        }).join('') : '<div class="empty">No test marks recorded yet.</div>';
+      }
+    }
+
+    function deleteLesson(id) {
+      if (!confirm('Delete this session?')) return;
+      lessons = lessons.filter(l => l.id !== id);
+      safeSet('coaching', lessons);
+      renderStudentDetail();
+    }
+
+    function openPinModal() {
+      const cls = formState.note.cls;
+      const sub = getSubjectVal('note');
+      const topic = document.getElementById('noteTopic').value.trim();
+      if (!cls || !sub || !topic) return alert('First select Class, Subject, and Chapter / Topic.');
+      document.getElementById('modalPinInput').value = '';
+      openOverlay('pinOverlay');
+      setTimeout(() => document.getElementById('modalPinInput').focus(), 100);
+    }
+    function confirmPinAndPickFile() {
+      const pin = (document.getElementById('modalPinInput').value || '').trim();
+      if (!pin) return alert('Please enter your Upload PIN.');
+      pendingUploadPin = pin;
+      closeOverlay('pinOverlay');
+      document.getElementById('pdfInput').click();
+    }
+    function uploadPDFToDrive(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const cls = formState.note.cls;
+      const subject = getSubjectVal('note');
+      const topic = document.getElementById('noteTopic').value.trim();
+      const pin = pendingUploadPin;
+      pendingUploadPin = '';
+      const status = document.getElementById('uploadStatus');
+      status.textContent = `Uploading "${file.name}"...`;
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const base64 = String(reader.result).split(',')[1];
+          const res = await fetch(GAS_UPLOAD_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ pin, cls, subject, topic, fileName: file.name, mimeType: file.type || 'application/pdf', base64 })
+          });
+          const data = await res.json();
+          if (data && data.ok && data.url) {
+            document.getElementById('notePdfUrl').value = data.url;
+            status.innerHTML = `✅ Uploaded to <strong>${escapeHtml(cls)} / ${escapeHtml(subject)} / ${escapeHtml(topic)}</strong>`;
+          } else {
+            status.textContent = `❌ Upload error: ${(data && data.error) || 'Unknown error'}`;
+          }
+        } catch {
+          status.textContent = '❌ Network/CORS error.';
+        }
+      };
+      reader.readAsDataURL(file);
+      input.value = '';
+    }
+
+    function saveNote() {
+      const student = document.getElementById('noteStudent').value.trim();
+      const cls = formState.note.cls;
+      const subject = getSubjectVal('note');
+      const topic = document.getElementById('noteTopic').value.trim();
+      const body = document.getElementById('noteBody').value.trim();
+      const pdfUrl = document.getElementById('notePdfUrl').value.trim();
+      if (!cls || !subject || !topic) return alert('Please select Class, Subject, and Topic.');
+      if (!body && !pdfUrl) return alert('Please write a note or attach/upload a PDF.');
+      if (student) { roster[stuKey(student)] = { name: student, cls }; saveRoster(); }
+      notes.unshift({ id: Date.now(), date: todayISO(), student, cls, subject, topic, body, pdfUrl });
+      safeSet('coaching_notes', notes);
+      document.getElementById('noteTopic').value = '';
+      document.getElementById('noteBody').value = '';
+      document.getElementById('notePdfUrl').value = '';
+      renderNotes();
+    }
+
+    function openReader(id) {
+      const n = notes.find(x => x.id === id);
+      if (!n) return;
+      document.getElementById('rdBadge').textContent = `${n.cls} • ${n.subject}`;
+      document.getElementById('rdTitle').textContent = n.topic;
+      document.getElementById('rdBody').textContent = n.body || '(PDF attached.)';
+      openOverlay('readerOverlay');
+    }
+    function deleteNote(id) {
+      if (!confirm('Delete this note entry?')) return;
+      notes = notes.filter(x => x.id !== id);
+      safeSet('coaching_notes', notes);
+      renderNotes();
+    }
+
+    function renderNotes() {
+      const q = (document.getElementById('noteSearch').value || '').trim().toLowerCase();
+      const filtered = notes.filter(n => {
+        const matchCls = filters.note === 'All' || n.cls === filters.note;
+        const matchQ = !q || `${n.cls} ${n.student || ''} ${n.subject} ${n.topic} ${n.body}`.toLowerCase().includes(q);
+        return matchCls && matchQ;
+      });
+      document.getElementById('noteList').innerHTML = filtered.length ? filtered.map(n => `
+        <div class="note-card">
+          <div class="lesson-head">
+            <div>
+              <span class="cls-badge">${escapeHtml(n.cls)}</span>
+              ${n.student ? `<span class="stu-badge">${escapeHtml(n.student)}</span>` : '<span class="stu-badge">Whole Class</span>'}
+              <strong>${escapeHtml(n.subject)} — ${escapeHtml(n.topic)}</strong>
+              <div class="lesson-meta">${n.date}</div>
+            </div>
+            <button class="del-btn" onclick="deleteNote(${n.id})">✕</button>
+          </div>
+          <div class="note-actions">
+            ${n.body ? `<button class="chip-btn" onclick="openReader(${n.id})">📖 Read</button>` : ''}
+            ${n.pdfUrl ? `<a class="chip-btn primary" href="${n.pdfUrl}" target="_blank">📄 PDF</a>` : ''}
+          </div>
+        </div>
+      `).join('') : '<div class="empty">No notes or PDFs saved yet.</div>';
+    }
+
+    function addMark() {
+      const student = document.getElementById('mkStudent').value.trim();
+      const cls = formState.mk.cls;
+      const subject = getSubjectVal('mk');
+      const chapter = document.getElementById('mkChapter').value.trim();
+      const scored = parseFloat(document.getElementById('mkScored').value);
+      const outOf = parseFloat(document.getElementById('mkOutOf').value);
+      const note = document.getElementById('mkNote').value.trim();
+      if (!student || !cls || !subject || !chapter || isNaN(scored) || isNaN(outOf) || outOf <= 0 || scored < 0 || scored > outOf) {
+        return alert('Please enter valid Student, Class, Subject, Chapter, and Marks.')
+      if (!student || !cls || !subject || !chapter || isNaN(scored) || isNaN(outOf) || outOf <= 0 || scored < 0 || scored > outOf) {
+        return alert('Please enter valid Student, Class, Subject, Chapter, and Marks.');
+      }
+      roster[stuKey(student)] = { name: student, cls };
+      saveRoster();
+      marks.unshift({ id: Date.now(), date: todayISO(), student, cls, subject, chapter, scored, outOf, note });
+      safeSet('coaching_marks', marks);
+      document.getElementById('mkChapter').value = '';
+      document.getElementById('mkScored').value = '';
+      document.getElementById('mkNote').value = '';
+      renderStudentsMarks();
+    }
+
+    function renderStudentsMarks() {
+      const map = getAllStudentsMap();
+      const q = (document.getElementById('studentSearch').value || '').trim().toLowerCase();
+      const students = Array.from(map.values())
+        .filter(s => s.tests.length > 0 && (filters.mark === 'All' || s.cls === filters.mark) && (!q || s.name.toLowerCase().includes(q)))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      document.getElementById('studentMarksList').innerHTML = students.length ? students.map(s => {
+        const totalScored = s.tests.reduce((sum, t) => sum + Number(t.scored), 0);
+        const totalOut = s.tests.reduce((sum, t) => sum + Number(t.outOf), 0);
+        const avg = totalOut > 0 ? Math.round((totalScored / totalOut) * 100) : 0;
+        const weakCount = s.tests.filter(t => (t.scored / t.outOf) * 100 < 60).length;
+        return `
+          <button type="button" class="student-card" onclick="switchTab('students', document.getElementById('btnTabStudents')); openStudentDetail('${s.name.replace(/'/g, "\\'")}')">
+            <div>
+              <div class="student-name">${escapeHtml(s.name)}</div>
+              <div class="lesson-meta">
+                <span class="cls-badge">${escapeHtml(s.cls || 'No Class')}</span>
+                ${s.tests.length} test${s.tests.length === 1 ? '' : 's'}
+                ${weakCount > 0 ? `<span class="weak-pill">${weakCount} weak</span>` : ''}
+              </div>
+            </div>
+            <div class="student-avg">${avg}%<div class="lesson-meta" style="margin-top:0;">View →</div></div>
+          </button>
+        `;
+      }).join('') : '<div class="empty">No students with test marks yet.</div>';
+    }
+
+    renderStudentDirectory();
+    renderNotes();
+    renderStudentsMarks();
+  </script>
+</body>
+</html>
