@@ -916,20 +916,25 @@ function closeRestoreOptions() {
       animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Keep bottom nav pinned and give it its own layer so it stays steady */
     .bottom-nav {
       position: fixed !important;
       left: 0 !important;
       right: 0 !important;
       bottom: 0 !important;
       transform: none !important;
-      z-index: 10000 !important;
-      view-transition-name: myhub-bottom-nav;
+      z-index: 50 !important;
     }
+
     .sheet-overlay,
     #restoreSheetOverlay {
-      z-index: 10000 !important;
+      z-index: 9999 !important;
     }
+
+    /* Lift the restore sheet buttons comfortably above the bottom bar */
+    #restoreSheetOverlay > div {
+      padding-bottom: 92px !important;
+    }
+
     
     .app {
       overflow-x: clip;
