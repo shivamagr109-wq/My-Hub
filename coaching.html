@@ -19,7 +19,7 @@
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--muted);
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.18s ease;
@@ -56,10 +56,11 @@
       width: 100%;
       padding: 11px 13px;
       border-radius: 12px;
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      background: var(--input-bg, rgba(15, 23, 42, 0.78));
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: var(--input-bg, rgba(15, 23, 42, 0.82));
       color: var(--text);
-      font-size: 0.86rem;
+      font-family: inherit;
+      font-size: 0.88rem;
       font-weight: 500;
       margin-bottom: 9px;
       outline: none;
@@ -73,10 +74,19 @@
       -webkit-appearance: none;
       appearance: none;
       padding-right: 34px;
+      cursor: pointer;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 12px center;
       background-size: 16px;
+    }
+    select.field option {
+      background: #0f172a;
+      color: #f1f5f9;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 500;
+      padding: 10px 12px;
     }
     .field-label {
       display: block;
@@ -262,14 +272,13 @@
     </div>
 
     <div class="mode-tabs no-print">
-      <button class="mode-tab active" id="btnTabStudents" onclick="switchTab('students', this)">Students</button>
-      <button class="mode-tab" id="btnTabNotes" onclick="switchTab('notes', this)">Notes &amp; PDFs</button>
-      <button class="mode-tab" id="btnTabMarks" onclick="switchTab('marks', this)">Marks</button>
+      <button type="button" class="mode-tab active" id="btnTabStudents" onclick="switchTab('students', this)">Students</button>
+      <button type="button" class="mode-tab" id="btnTabNotes" onclick="switchTab('notes', this)">Notes &amp; PDFs</button>
+      <button type="button" class="mode-tab" id="btnTabMarks" onclick="switchTab('marks', this)">Marks</button>
     </div>
 
     <!-- TAB 1: STUDENT LIST + STUDENT DETAIL VIEW -->
     <div id="tabStudents">
-      <!-- List View -->
       <div id="studentsListView">
         <div class="card">
           <div class="grid-2">
@@ -291,11 +300,182 @@
             </summary>
             <div style="margin-top:12px;">
               <label class="field-label" for="logStudent">Student Name (select or type new)</label>
-              <input type="text" id="logStudent" class="field" list="studentSuggestions" placeholder="e.g., Madhav, Raghav (or leave blank for Class)" oninput="autoFillStudentClass('logStudent', 'logCls', 'logSub', 'logSubCustom')" />
+              <input type="text" id="logStudent" class="field" list="studentSuggestions" placeholder="" oninput="autoFillStudentClass('logStudent', 'logCls', 'logSub', 'logSubCustom')" />
               <div class="row-2">
                 <div>
-                  <label class="field-label" for="logCls">Class (auto-fills, editable)</label>
+                  <label class="field-label" for="logCls">Class</label>
                   <select id="logCls" class="field" onchange="populateSubjects('logCls','logSub','logSubCustom')">
+                    <option value="">-- Select Class --</option>
+                    <option value="Class 6">Class 6</option>
+                    <option value="Class 7">Class 7</option>
+                    <option value="Class 8">Class 8</option>
+                    <option value="Class 9">Class 9</option>
+                    <option value="Class 10">Class 10</option>
+                    <option value="Class 11">Class 11</option>
+                    <option value="Class 12">Class 12</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="logSub">Subject</label>
+                  <select id="logSub" class="field" onchange="handleCustomSub(this, 'logSubCustom')"></select>
+                </div>
+              </div>
+              <input type="text" id="logSubCustom" class="field hidden" placeholder="Type custom subject name" />
+              <label class="field-label" for="logTopic">Chapter / Topic Taught</label>
+              <input type="text" id="logTopic" class="field" placeholder="" />
+              <label class="field-label" for="logNote">Homework / Next Step (optional)</label>
+              <input type="text" id="logNote" class="field" placeholder="" />
+              <button class="btn" onclick="addLesson()">+ Save Student Session</button>
+            </div>
+          </details>
+        </div>
+
+        <input type="text" id="stuDirSearch" class="search-input no-print" placeholder="Search student name..." oninput="renderStudentDirectory()" />
+        <div class="tabs no-print" id="logClassTabs"></div>
+        <div id="studentDirList"></div>
+      </div>
+
+      <!-- Single Student Detail View -->
+      <div id="studentDetailView" class="hidden" style="display:none;">
+        <div class="card">
+          <div class="detail-head">
+            <div>
+              <h2 id="dtName" style="margin:0; font-size:1.15rem;">Student</h2>
+              <div class="lesson-meta" id="dtMeta">Class</div>
+            </div>
+            <button class="chip-btn" onclick="closeStudentDetail()">← Back</button>
+          </div>
+          <div class="row-2" style="align-items:end; margin-bottom:6px;">
+            <div>
+              <label class="field-label" for="dtClassSelect">Change Student's Class</label>
+              <select id="dtClassSelect" class="field" style="margin-bottom:0;" onchange="changeActiveStudentClass(this.value)">
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10">Class 10</option>
+                <option value="Class 11">Class 11</option>
+                <option value="Class 12">Class 12</option>
+              </select>
+            </div>
+            <button class="chip-btn primary" style="height:42px;" onclick="quickJumpLogForStudent()">+ Log Session</button>
+          </div>
+          <div class="stats-grid" style="margin-top:10px;">
+            <div class="stat-box"><div class="stat-val" id="dtSessions">0</div><div class="stat-lbl">Sessions</div></div>
+            <div class="stat-box"><div class="stat-val" id="dtDocs">0</div><div class="stat-lbl">Notes/PDFs</div></div>
+            <div class="stat-box"><div class="stat-val" id="dtAvg">0%</div><div class="stat-lbl">Test Avg</div></div>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button type="button" class="tab-btn active" id="dtTabLogs" onclick="setDetailTab('logs')">What Taught</button>
+          <button type="button" class="tab-btn" id="dtTabDocs" onclick="setDetailTab('docs')">Notes &amp; PDFs</button>
+          <button type="button" class="tab-btn" id="dtTabMarks" onclick="setDetailTab('marks')">Test Marks</button>
+        </div>
+        <div id="dtContent"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: NOTES & PDFs -->
+    <div id="tabNotes" class="hidden" style="display:none;">
+      <div class="card no-print">
+        <div class="card-title">
+          <span id="noteFormTitle">Save Note / Upload PDF</span>
+          <span style="font-size:0.68rem; color:var(--green);">Drive Connected ●</span>
+        </div>
+        <div id="noteEditBanner" class="edit-banner hidden">
+          <span>Editing saved note</span>
+          <button type="button" class="chip-btn" onclick="cancelNoteEdit()">Cancel</button>
+        </div>
+        <label class="field-label" for="noteStudent">Student Name (leave blank for Whole Class)</label>
+        <input type="text" id="noteStudent" class="field" list="studentSuggestions" placeholder="" oninput="autoFillStudentClass('noteStudent', 'noteCls', 'noteSub', 'noteSubCustom')" />
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="noteCls">Class</label>
+            <select id="noteCls" class="field" onchange="populateSubjects('noteCls','noteSub','noteSubCustom')">
+              <option value="">-- Select Class --</option>
+              <option value="Class 6">Class 6</option>
+              <option value="Class 7">Class 7</option>
+              <option value="Class 8">Class 8</option>
+              <option value="Class 9">Class 9</option>
+              <option value="Class 10">Class 10</option>
+              <option value="Class 11">Class 11</option>
+              <option value="Class 12">Class 12</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="noteSub">Subject</label>
+            <select id="noteSub" class="field" onchange="handleCustomSub(this, 'noteSubCustom')"></select>
+          </div>
+        </div>
+        <input type="text" id="noteSubCustom" class="field hidden" placeholder="Type custom subject name" />
+        <label class="field-label" for="noteTopic">Chapter / Topic</label>
+        <input type="text" id="noteTopic" class="field" placeholder="" />
+        <label class="field-label" for="noteBody">Notes / Formulas (optional)</label>
+        <textarea id="noteBody" class="field" style="min-height:95px;" placeholder=""></textarea>
+
+        <div class="upload-box">
+          <input type="file" id="pdfInput" accept="application/pdf" style="display:none;" onchange="uploadPDFToDrive(this)" />
+          <button type="button" class="chip-btn primary" onclick="openPinModal()">⬆ Upload PDF to Drive</button>
+          <div class="upload-status" id="uploadStatus">Saves to: Class → Subject → Topic</div>
+        </div>
+
+        <input type="url" id="notePdfUrl" class="field" placeholder="Google Drive PDF Link" />
+        <button class="btn" id="noteSaveBtn" onclick="saveNote()">+ Save Note &amp; PDF Link</button>
+      </div>
+
+      <input type="text" id="noteSearch" class="search-input no-print" placeholder="Search class, student, subject, topic..." oninput="renderNotes()" />
+      <div class="tabs no-print" id="noteClassTabs"></div>
+      <div id="noteList"></div>
+    </div>
+
+    <!-- TAB 3: TEST MARKS -->
+    <div id="tabMarks" class="hidden" style="display:none;">
+      <div class="card no-print">
+        <div class="card-title">
+          <span>Log Test Marks</span>
+          <button class="icon-btn" style="padding:4px 8px; font-size:0.68rem;" onclick="downloadCSV('myhub_marks.csv', ['Date','Student','Class','Subject','Chapter','Scored','OutOf','Pct'], marks.map(m=>[m.date,m.student,m.cls,m.subject,m.chapter,m.scored,m.outOf,Math.round((m.scored/m.outOf)*100)+'%']))">CSV</button>
+        </div>
+        <label class="field-label" for="mkStudent">Student Name</label>
+        <input type="text" id="mkStudent" class="field" list="studentSuggestions" placeholder="" oninput="autoFillStudentClass('mkStudent', 'mkCls', 'mkSub', 'mkSubCustom')" />
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="mkCls">Class</label>
+            <select id="mkCls" class="field" onchange="populateSubjects('mkCls','mkSub','mkSubCustom')">
+              <option value="">-- Select Class --</option>
+              <option value="Class 6">Class 6</option>
+              <option value="Class 7">Class 7</option>
+              <option value="Class 8">Class 8</option>
+              <option value="Class 9">Class 9</option>
+              <option value="Class 10">Class 10</option>
+              <option value="Class 11">Class 11</option>
+              <option value="Class 12">Class 12</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="mkSub">Subject</label>
+            <select id="mkSub" class="field" onchange="handleCustomSub(this, 'mkSubCustom')"></select>
+          </div>
+        </div>
+        <input type="text" id="mkSubCustom" class="field hidden" placeholder="Type custom subject name" />
+        <label class="field-label" for="mkChapter">Chapter / Test Name</label>
+        <input type="text" id="mkChapter" class="field" placeholder="" />
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="mkScored">Marks Scored</label>
+            <input type="number" id="mkScored" class="field" placeholder="" step="0.5" min="0" />
+          </div>
+          <div>
+            <label class="field-label" for="mkOutOf">Out of</label>
+            <input type="number" id="mkOutOf" class="field" placeholder="" step="0.5" min="1" />
+          </div>
+        </div>
+        <label class="field-label" for="mkNote">Remarks (optional)</label>
+        <input type="text" id="mkNote" class="field" placeholder="" />
+        <button class="btn" onclick="addMark()">+ Save Test Score</button>
+      </div>
+
+      <input type="text" id="studentSearch" class="search-input no-print" placeholder="Sea="logCls" class="field" onchange="populateSubjects('logCls','logSub','logSubCustom')">
                     <option>Class 6</option><option>Class 7</option><option>Class 8</option>
                     <option>Class 9</option><option selected>Class 10</option>
                     <option>Class 11</option><option>Class 12</option>
