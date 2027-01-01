@@ -1099,8 +1099,7 @@
       const scored = parseFloat(document.getElementById('mkScored').value);
       const outOf = parseFloat(document.getElementById('mkOutOf').value);
       const note = document.getElementById('mkNote').value.trim();
-      if (!student || !cls || !subject || !chapter || isNaN(scored) || isNaN(outOf) || outOf <= 0 || scored < 0 || scored > outOf) {
-        return alert('Please enter valid Student, Class, Subject, Chapter, and Marks.')
+    
       if (!student || !cls || !subject || !chapter || isNaN(scored) || isNaN(outOf) || outOf <= 0 || scored < 0 || scored > outOf) {
         return alert('Please enter valid Student, Class, Subject, Chapter, and Marks.');
       }
