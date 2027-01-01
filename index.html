@@ -34,10 +34,8 @@
     .version-footer { text-align: center; font-size: 0.7rem; color: var(--muted); margin: 6px 0 18px; }
     .version-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); }
     .hidden { display: none !important; }
-    #restoreSheetOverlay.open {
-  display: flex !important;
-    }
-        .sheet-overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.78); backdrop-filter: blur(6px); display: none; align-items: flex-end; justify-content: center; z-index: 130; }
+    #restoreSheetOverlay.open { display: flex !important; }
+    .sheet-overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.78); backdrop-filter: blur(6px); display: none; align-items: flex-end; justify-content: center; z-index: 130; }
     .sheet-overlay.open { display: flex !important; }
     .sheet-card { width: 100%; max-width: 480px; background: var(--surface-solid, #0f172a); border: 1px solid var(--border); border-bottom: none; border-radius: 22px 22px 0 0; padding: 16px 16px 26px; }
     .sheet-handle { width: 40px; height: 4px; background: rgba(148,163,184,0.35); border-radius: 999px; margin: 0 auto 12px; }
@@ -67,8 +65,6 @@
       background: rgba(148, 163, 184, 0.12); color: var(--text);
       border-color: var(--border);
     }
-
-    
   </style>
 </head>
 <body>
@@ -83,7 +79,6 @@
         <button class="icon-btn" id="modeToggle" onclick="toggleColorMode()" title="Light / Dark mode">🌙</button>
         <a href="settings.html" class="icon-btn" style="text-decoration:none;" title="Settings">⚙️</a>
       </div>
-      
     </div>
 
     <input type="text" id="globalSearch" class="search-bar" placeholder="Filter today's tasks..." oninput="renderTodos()" />
@@ -113,6 +108,8 @@
       </div>
     </div>
 
+    <!-- Next to Revise Suggestion -->
+    <div class="revise-banner" id="reviseBanner">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px; flex-wrap:wrap;">
         <span style="font-size:0.72rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--accent); font-weight:700;">Next to Revise</span>
         <div style="display:flex; gap:4px; align-items:center;" onclick="event.stopPropagation()">
@@ -120,8 +117,11 @@
           <button type="button" class="pill-btn ghost" style="padding:3px 9px; font-size:0.66rem;" onclick="skipNextToRevise()">↻ Next</button>
         </div>
       </div>
-
-
+      <strong id="reviseTitle">Add your chapters in Studies</strong>
+      <p id="reviseMeta">Your oldest untouched chapter will show up here automatically.</p>
+      <a href="revise.html" id="weakFlashPill" class="weak-pill" style="display:none;"></a>
+      <a href="studies.html" id="overduePill" class="overdue-pill" style="display:none;"></a>
+    </div>
 
     <!-- Today's Focus Summary -->
     <div class="card" id="cardSnapshot">
@@ -178,62 +178,65 @@
       <span class="version-pill">MyHub v3.5</span>
     </div>
   </div>
-<div class="backup-bar">
-  <span class="backup-label">☁ Cloud Sync</span>
-  <div class="backup-actions">
-    <button type="button" class="pill-btn primary" onclick="exportMyHubBackup()">↑ Backup</button>
-    <button type="button" class="pill-btn ghost" onclick="openRestoreOptions()">↓ Restore</button>
-  </div>
-  <input type="file" id="myhubRestoreInput" accept=".json,application/json" style="display:none;" onchange="importMyHubBackup(this)" />
-</div>
 
-
-<!-- 2-Option Restore Bottom Sheet -->
-<div id="restoreSheetOverlay" style="position:fixed; inset:0; background:rgba(2,6,23,0.78); backdrop-filter:blur(6px); display:none; align-items:flex-end; justify-content:center; z-index:120;" onclick="if(event.target===this) closeRestoreOptions()">
-  <div style="width:100%; max-width:480px; background:var(--surface-solid,#0f172a); border:1px solid var(--border); border-bottom:none; border-radius:22px 22px 0 0; padding:16px 16px 26px;">
-    <div style="width:40px; height:4px; background:rgba(148,163,184,0.35); border-radius:999px; margin:0 auto 12px;"></div>
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-      <h3 style="font-size:1rem; font-weight:700;">Restore MyHub Data</h3>
-      <button type="button" onclick="closeRestoreOptions()" style="background:rgba(148,163,184,0.14); border:none; color:var(--text); width:30px; height:30px; border-radius:999px; cursor:pointer;">✕</button>
+  <div class="backup-bar">
+    <div style="display:flex; flex-direction:column; gap:2px;">
+      <span class="backup-label">☁ Cloud Sync</span>
+      <span id="lastBackupBadge" style="font-size:0.65rem; font-weight:600; color:var(--muted);">Checking...</span>
     </div>
-    <button type="button" class="btn" style="width:100%; margin-bottom:8px;" onclick="closeRestoreOptions(); restoreFromCloud();">
-      ☁ Restore from Cloud (Latest)
-    </button>
-    <button type="button" class="btn-ghost" style="width:100%;" onclick="closeRestoreOptions(); document.getElementById('myhubRestoreInput').click();">
-      📱 Restore from Device (.json)
-    </button>
-  </div>
-</div>
-
-<!-- Custom PIN Entry Bottom Sheet -->
-<div id="pinSheetOverlay" class="sheet-overlay" onclick="if(event.target===this) closePinSheet(null)">
-  <div class="sheet-card">
-    <div class="sheet-handle"></div>
-    <div class="sheet-head">
-      <h3 id="pinSheetTitle">Enter PIN</h3>
-      <button type="button" class="sheet-close" onclick="closePinSheet(null)">✕</button>
+    <div class="backup-actions">
+      <button type="button" class="pill-btn primary" onclick="exportMyHubBackup()">↑ Backup</button>
+      <button type="button" class="pill-btn ghost" onclick="openRestoreOptions()">↓ Restore</button>
     </div>
-    <p id="pinSheetSub" style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">Enter your 4-digit PIN to continue.</p>
-    <input id="pinSheetInput" type="password" inputmode="numeric" maxlength="10" placeholder="••••"
-      style="width:100%; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--input-bg,rgba(2,6,23,0.65)); color:var(--text); font-size:1.1rem; letter-spacing:0.3em; text-align:center; outline:none; margin-bottom:12px;"
-      onkeydown="if(event.key==='Enter') submitPinSheet()" />
-    <div style="display:flex; gap:8px;">
-      <button type="button" class="btn-ghost" style="flex:1;" onclick="closePinSheet(null)">Cancel</button>
-      <button type="button" class="btn" style="flex:1;" id="pinSheetConfirmBtn" onclick="submitPinSheet()">Confirm</button>
+    <input type="file" id="myhubRestoreInput" accept=".json,application/json" style="display:none;" onchange="importMyHubBackup(this)" />
+  </div>
+
+  <!-- 2-Option Restore Bottom Sheet -->
+  <div id="restoreSheetOverlay" style="position:fixed; inset:0; background:rgba(2,6,23,0.78); backdrop-filter:blur(6px); display:none; align-items:flex-end; justify-content:center; z-index:120;" onclick="if(event.target===this) closeRestoreOptions()">
+    <div style="width:100%; max-width:480px; background:var(--surface-solid,#0f172a); border:1px solid var(--border); border-bottom:none; border-radius:22px 22px 0 0; padding:16px 16px 26px;">
+      <div style="width:40px; height:4px; background:rgba(148,163,184,0.35); border-radius:999px; margin:0 auto 12px;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="font-size:1rem; font-weight:700;">Restore MyHub Data</h3>
+        <button type="button" onclick="closeRestoreOptions()" style="background:rgba(148,163,184,0.14); border:none; color:var(--text); width:30px; height:30px; border-radius:999px; cursor:pointer;">✕</button>
+      </div>
+      <button type="button" class="btn" style="width:100%; margin-bottom:8px;" onclick="closeRestoreOptions(); restoreFromCloud();">
+        ☁ Restore from Cloud (Latest)
+      </button>
+      <button type="button" class="btn-ghost" style="width:100%;" onclick="closeRestoreOptions(); document.getElementById('myhubRestoreInput').click();">
+        📱 Restore from Device (.json)
+      </button>
     </div>
   </div>
-</div>
 
-<!-- Custom Status / Success / Error Bottom Sheet -->
-<div id="statusSheetOverlay" class="sheet-overlay" onclick="if(event.target===this) closeStatusSheet()">
-  <div class="sheet-card" style="text-align:center;">
-    <div class="sheet-handle"></div>
-    <div id="statusSheetIcon" style="font-size:2rem; margin-bottom:6px;">✓</div>
-    <h3 id="statusSheetTitle" style="font-size:1.02rem; font-weight:700; margin-bottom:6px;">Success</h3>
-    <p id="statusSheetMsg" style="font-size:0.82rem; color:var(--muted); white-space:pre-line; line-height:1.45; margin-bottom:14px;"></p>
-    <button type="button" class="btn" style="width:100%;" id="statusSheetBtn" onclick="closeStatusSheet()">Done</button>
+  <!-- Custom PIN Entry Bottom Sheet -->
+  <div id="pinSheetOverlay" class="sheet-overlay" onclick="if(event.target===this) closePinSheet(null)">
+    <div class="sheet-card">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3 id="pinSheetTitle">Enter PIN</h3>
+        <button type="button" class="sheet-close" onclick="closePinSheet(null)">✕</button>
+      </div>
+      <p id="pinSheetSub" style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">Enter your 4-digit PIN to continue.</p>
+      <input id="pinSheetInput" type="password" inputmode="numeric" maxlength="10" placeholder="••••"
+        style="width:100%; padding:12px; border-radius:12px; border:1px solid var(--border); background:var(--input-bg,rgba(2,6,23,0.65)); color:var(--text); font-size:1.1rem; letter-spacing:0.3em; text-align:center; outline:none; margin-bottom:12px;"
+        onkeydown="if(event.key==='Enter') submitPinSheet()" />
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-ghost" style="flex:1;" onclick="closePinSheet(null)">Cancel</button>
+        <button type="button" class="btn" style="flex:1;" id="pinSheetConfirmBtn" onclick="submitPinSheet()">Confirm</button>
+      </div>
+    </div>
   </div>
-</div>
+
+  <!-- Custom Status / Success / Error Bottom Sheet -->
+  <div id="statusSheetOverlay" class="sheet-overlay" onclick="if(event.target===this) closeStatusSheet()">
+    <div class="sheet-card" style="text-align:center;">
+      <div class="sheet-handle"></div>
+      <div id="statusSheetIcon" style="font-size:2rem; margin-bottom:6px;">✓</div>
+      <h3 id="statusSheetTitle" style="font-size:1.02rem; font-weight:700; margin-bottom:6px;">Success</h3>
+      <p id="statusSheetMsg" style="font-size:0.82rem; color:var(--muted); white-space:pre-line; line-height:1.45; margin-bottom:14px;"></p>
+      <button type="button" class="btn" style="width:100%;" id="statusSheetBtn" onclick="closeStatusSheet()">Done</button>
+    </div>
+  </div>
 
   <nav class="bottom-nav">
     <a class="nav-item active" href="index.html"><span class="ico">🏠</span><span>Home</span></a>
@@ -243,7 +246,7 @@
     <a class="nav-item" href="vault.html"><span class="ico">✍️</span><span>Vault</span></a>
   </nav>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=12"></script>
   <script>
     const todayISO = getTodayISO();
     document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-IN', {
@@ -299,20 +302,7 @@
     document.getElementById('goalPct').textContent = `${goalPct}%`;
     document.getElementById('goalFill').style.width = `${goalPct}%`;
 
-        let skippedReviseIds = [];
-    let currentReviseId = null;
-
-        let skippedReviseKeys = [];
-    let currentReviseKey = null;
-
-    function renderNextToRevise(next) {
-      if (!next) return;
-      currentReviseKey = next._key || `${next.subject}|${next.chapter}`;
-      document.getElementById('reviseTitle').textContent = `${next.subject} — ${next.chapter}`;
-      document.getElementById('reviseMeta').textContent = `Last touched: ${next.daysAgo} • Tap Studies to update.`;
-    }
-
-        const REVISE_FILTERS = ['all', 'CA Final', 'CS Exec'];
+    const REVISE_FILTERS = ['all', 'CA Final', 'CS Exec'];
     let reviseFilterIdx = 0;
     let skippedReviseKeys = [];
     let currentReviseKey = null;
@@ -348,6 +338,24 @@
     }
 
     renderNextToRevise(getNextToRevise([], 'all'));
+
+    const cards = getData('flashcards', []);
+    const weakCount = cards.filter(c => (c.weak || 0) > 0).length;
+    if (weakCount > 0) {
+      const pill = document.getElementById('weakFlashPill');
+      pill.style.display = 'inline-block';
+      pill.textContent = `↺ ${weakCount} flashcard(s) marked Review Again`;
+    }
+
+    const overdueCount = getOverdueCount();
+    if (overdueCount > 0) {
+      const oPill = document.getElementById('overduePill');
+      oPill.style.display = 'inline-block';
+      oPill.textContent = `⚠ ${overdueCount} chapter(s) overdue`;
+    }
+
+    let allTodos = getData('todos', []);
+    const yesterdayISO = getOffsetISO(1);
 
     function updateStreak() {
       const activeDates = new Set();
