@@ -767,7 +767,9 @@ async function exportMyHubBackup() {
     });
     const out = await res.json();
     if (!out.ok) throw new Error(out.error || 'Upload failed');
-
+    localStorage.setItem(BACKUP_TS_KEY, String(Date.now()));
+    updateBackupBadges();
+    
     showStatusSheet({
       icon: '☁',
       color: 'var(--green, #34d399)',
