@@ -27,7 +27,7 @@ const THEMES = {
     accent2: '#fb923c',
     glow: 'rgba(251, 191, 36, 0.35)',
     bgTint: 'radial-gradient(circle at 12% 8%, rgba(251, 191, 36, 0.28), transparent 52%), radial-gradient(circle at 90% 92%, rgba(251, 146, 60, 0.24), transparent 52%)'
-  }
+  },
     slate: {
     accent: '#94a3b8',
     accent2: '#64748b',
