@@ -374,7 +374,11 @@
               <h2 id="dtName" style="margin:0; font-size:1.15rem;">Student</h2>
               <div class="lesson-meta" id="dtMeta">Class</div>
             </div>
-            <button class="chip-btn" onclick="closeStudentDetail()">← Back</button>
+            <div style="display:flex; gap:6px; align-items:center;">
+  <button type="button" class="chip-btn" onclick="deleteActiveStudent()" title="Delete Student" style="padding:5px 9px; font-weight:800;">⋯</button>
+  <button type="button" class="chip-btn" onclick="closeStudentDetail()">← Back</button>
+</div>
+
           </div>
           <div class="row-2" style="align-items:end; margin-bottom:6px;">
             <div>
@@ -408,8 +412,12 @@
           <span>Save Note / Upload PDF</span>
           <span style="font-size:0.68rem; color:var(--green);">Drive Connected ●</span>
         </div>
-        <label class="field-label" for="noteStudent">Student Name (leave blank for Whole Class)</label>
-        <input type="text" id="noteStudent" class="field" list="studentSuggestions" oninput="autoFillStudent('noteStudent','note')" />
+        <label class="field-label">Student Name (Whole Class or select student)</label>
+<button type="button" class="picker-btn placeholder" id="noteStuBtn" onclick="openStudentPicker('note')">
+  <span id="noteStuLabel">Whole Class (All Students)</span><span class="picker-chev">▼</span>
+</button>
+<input type="hidden" id="noteStudent" value="" />
+
         <div class="row-2">
           <div>
             <label class="field-label">Class</label>
@@ -465,8 +473,12 @@
             </button>
           </div>
           <div>
-            <label class="field-label">Subject</label>
-            <button type="button" class="picker-btn placeholder" id="mkSubBtn" onclick="openSubjectPicker('mk')">
+            <label class="field-label">Student Name</label>
+<button type="button" class="picker-btn placeholder" id="mkStuBtn" onclick="openStudentPicker('mk')">
+  <span id="mkStuLabel">Select Student</span><span class="picker-chev">▼</span>
+</button>
+<input type="hidden" id="mkStudent" value="" />
+
               <span id="mkSubLabel">Select Subject</span><span class="picker-chev">▼</span>
             </button>
           </div>
@@ -530,8 +542,12 @@
         <button class="sheet-close" onclick="closeOverlay('logSessionSheet')">✕</button>
       </div>
       <div class="sheet-body">
-        <label class="field-label" for="logStudent">Student Name (select or type)</label>
-        <input type="text" id="logStudent" class="field" list="studentSuggestions" oninput="autoFillStudent('logStudent','log')" />
+        <label class="field-label">Student Name (select or leave blank)</label>
+<button type="button" class="picker-btn placeholder" id="logStuBtn" onclick="openStudentPicker('log')">
+  <span id="logStuLabel">Select Student</span><span class="picker-chev">▼</span>
+</button>
+<input type="hidden" id="logStudent" value="" />
+
         <div class="row-2">
           <div>
             <label class="field-label">Class</label>
@@ -820,6 +836,9 @@
 
     function openLogSessionSheet(prefillName = '') {
       document.getElementById('logStudent').value = prefillName || '';
+      document.getElementById('logStuLabel').textContent = prefillName || 'Select Student';
+document.getElementById('logStuBtn').classList.toggle('placeholder', !prefillName);
+      
       setPickerDisplay('log', 'cls', '');
       setPickerDisplay('log', 'sub', '');
       document.getElementById('logTopic').value = '';
@@ -981,6 +1000,79 @@
       renderStudentDetail();
     }
 
+    function openStudentPicker(prefix) {
+      const students = Array.from(getAllStudentsMap().values())
+        .sort((a, b) => a.name.localeCompare(b.name));
+      const current = (document.getElementById(`${prefix}Student`)?.value || '').trim();
+      const allowBlank = (prefix === 'note' || prefix === 'log');
+      const blankText = prefix === 'note' ? 'Whole Class (All Students)' : 'None / General';
+
+      let html = '';
+      if (allowBlank) {
+        html += `
+          <button type="button" class="opt-item ${current === '' ? 'selected' : ''}" onclick="chooseStudent('${prefix}', '', '')">
+            <span>${blankText}</span><span class="opt-dot"></span>
+          </button>`;
+      }
+      if (!students.length) {
+        html += `<div class="empty">No students created yet. Tap "+ Add Student" on the Students tab first.</div>`;
+      } else {
+        html += students.map(s => {
+          const safeName = s.name.replace(/'/g, "\\'");
+          const safeCls = (s.cls || '').replace(/'/g, "\\'");
+          return `
+            <button type="button" class="opt-item ${stuKey(current) === stuKey(s.name) ? 'selected' : ''}" onclick="chooseStudent('${prefix}', '${safeName}', '${safeCls}')">
+              <span>${escapeHtml(s.name)} <small style="color:var(--muted); font-weight:500;">${escapeHtml(s.cls || '')}</small></span>
+              <span class="opt-dot"></span>
+            </button>`;
+        }).join('');
+      }
+      document.getElementById('pickerTitle').textContent = 'Select Student';
+      document.getElementById('pickerBody').innerHTML = html;
+      openOverlay('pickerSheet');
+    }
+
+    function chooseStudent(prefix, name, cls) {
+      const inp = document.getElementById(`${prefix}Student`);
+      const lbl = document.getElementById(`${prefix}StuLabel`);
+      const btn = document.getElementById(`${prefix}StuBtn`);
+      if (inp) inp.value = name;
+      if (lbl) lbl.textContent = name || (prefix === 'note' ? 'Whole Class (All Students)' : 'Select Student');
+      if (btn) btn.classList.toggle('placeholder', !name);
+      if (cls) {
+        setPickerDisplay(prefix, 'cls', cls);
+        setPickerDisplay(prefix, 'sub', '');
+      }
+      closeOverlay('pickerSheet');
+    }
+
+    function deleteActiveStudent() {
+      if (!activeStudentName) return;
+      const typed = prompt(`To permanently delete "${activeStudentName}" and all their sessions, student-specific notes, and marks, type DELETE below:`);
+      if (typed === null) return;
+      if (typed.trim().toLowerCase() !== 'delete') {
+        return alert('Deletion cancelled — you must type "delete" exactly.');
+      }
+
+      const key = stuKey(activeStudentName);
+      delete roster[key];
+      saveRoster();
+
+      lessons = lessons.filter(l => stuKey(l.student) !== key);
+      notes   = notes.filter(n => stuKey(n.student) !== key);
+      marks   = marks.filter(m => stuKey(m.student) !== key);
+
+      safeSet('coaching', lessons);
+      safeSet('coaching_notes', notes);
+      safeSet('coaching_marks', marks);
+
+      closeStudentDetail();
+      renderNotes();
+      renderStudentsMarks();
+    }
+
+
+    
     function openPinModal() {
       const cls = formState.note.cls;
       const sub = getSubjectVal('note');
