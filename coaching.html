@@ -52,8 +52,6 @@
       border-color: var(--accent);
       color: var(--accent);
     }
-
-    /* Aesthetic Inputs & Custom Dropdowns */
     .field, textarea.field {
       width: 100%;
       padding: 11px 13px;
@@ -66,10 +64,6 @@
       margin-bottom: 9px;
       outline: none;
       box-sizing: border-box;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-    }
-    .field:hover, textarea.field:hover {
-      border-color: rgba(148, 163, 184, 0.42);
     }
     .field:focus, textarea.field:focus {
       border-color: var(--accent);
@@ -77,24 +71,12 @@
     }
     select.field {
       -webkit-appearance: none;
-      -moz-appearance: none;
       appearance: none;
-      padding-right: 36px;
-      cursor: pointer;
-      background-color: var(--input-bg, rgba(15, 23, 42, 0.88));
+      padding-right: 34px;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 12px center;
       background-size: 16px;
-    }
-    select.field:focus {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    }
-    select.field option {
-      background: #0f172a;
-      color: #f8fafc;
-      padding: 10px;
-      font-size: 0.9rem;
     }
     .field-label {
       display: block;
@@ -105,7 +87,6 @@
       color: var(--muted);
       margin: 0 0 4px 2px;
     }
-
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     .lesson-card, .note-card, .student-card {
       background: var(--surface-alt, rgba(2, 6, 23, 0.45));
@@ -118,18 +99,14 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      text-decoration: none;
+      width: 100%;
+      text-align: left;
       color: var(--text);
-      transition: border-color 0.15s ease, transform 0.12s ease;
+      cursor: pointer;
     }
-    .student-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .student-card:active { border-color: var(--accent); }
     .student-name { font-size: 0.96rem; font-weight: 700; color: var(--text); }
-    .student-avg {
-      font-size: 1rem;
-      font-weight: 800;
-      color: var(--accent);
-      text-align: right;
-    }
+    .student-avg { font-size: 0.96rem; font-weight: 800; color: var(--accent); text-align: right; }
     .weak-pill {
       display: inline-block;
       padding: 2px 7px;
@@ -140,12 +117,7 @@
       color: var(--rose, #fb7185);
       margin-left: 4px;
     }
-    .lesson-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-    }
+    .lesson-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .cls-badge {
       display: inline-block;
       padding: 2px 7px;
@@ -154,16 +126,21 @@
       font-weight: 700;
       background: var(--accent-glow);
       color: var(--accent);
-      margin-right: 5px;
+      margin-right: 4px;
+    }
+    .stu-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--green, #34d399);
+      margin-right: 4px;
     }
     .lesson-meta { font-size: 0.72rem; color: var(--muted); margin-top: 3px; }
     .lesson-note { font-size: 0.8rem; color: var(--text); margin-top: 6px; line-height: 1.45; }
-    .note-actions {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 9px;
-    }
+    .note-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
     .chip-btn {
       padding: 5px 10px;
       border-radius: 8px;
@@ -201,7 +178,24 @@
     .hidden { display: none !important; }
     .empty { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 14px 0; }
 
-    /* Bottom Sheet (Reader & Compact PIN Prompt) */
+    .detail-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .stat-box {
+      background: var(--surface-alt, rgba(2, 6, 23, 0.45));
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+    .stat-val { font-size: 0.96rem; font-weight: 800; color: var(--accent); }
+    .stat-lbl { font-size: 0.64rem; color: var(--muted); margin-top: 2px; }
+
     .sheet-overlay {
       position: fixed;
       inset: 0;
@@ -211,7 +205,7 @@
       display: none;
       align-items: flex-end;
       justify-content: center;
-      z-index: 120;
+      z-index: 9999;
     }
     .sheet-overlay.open { display: flex; }
     .sheet {
@@ -250,19 +244,7 @@
       font-size: 0.9rem;
       cursor: pointer;
     }
-    .sheet-body {
-      overflow-y: auto;
-      font-size: 0.88rem;
-      line-height: 1.6;
-      white-space: pre-wrap;
-      padding-right: 4px;
-    }
-
-    @media print {
-      .bottom-nav, .header button, .header a, .no-print, .qa-fab { display: none !important; }
-      body { background: #fff !important; color: #000 !important; }
-      .card, .lesson-card, .note-card, .student-card { border: 1px solid #ccc !important; background: #fff !important; color: #000 !important; }
-    }
+    .sheet-body { overflow-y: auto; font-size: 0.88rem; line-height: 1.6; white-space: pre-wrap; padding-right: 4px; }
   </style>
 </head>
 <body>
@@ -270,7 +252,7 @@
     <div class="header">
       <div class="brand">
         <h1>Coaching Hub</h1>
-        <p>Classes 6–12 • Log, Notes, Drive PDFs &amp; Marks</p>
+        <p>Students • Logs • Notes, PDFs &amp; Marks</p>
       </div>
       <div style="display:flex; gap:6px; align-items:center;">
         <button class="icon-btn" onclick="openGlobalSearch()" title="Global Search">🔎</button>
@@ -280,32 +262,212 @@
     </div>
 
     <div class="mode-tabs no-print">
-      <button class="mode-tab active" id="btnTabLog" onclick="switchTab('log', this)">Teaching Log</button>
+      <button class="mode-tab active" id="btnTabStudents" onclick="switchTab('students', this)">Students</button>
       <button class="mode-tab" id="btnTabNotes" onclick="switchTab('notes', this)">Notes &amp; PDFs</button>
       <button class="mode-tab" id="btnTabMarks" onclick="switchTab('marks', this)">Marks</button>
     </div>
 
-    <!-- TAB 1: TEACHING LOG -->
-    <div id="tabLog">
-      <div class="card">
-        <div class="grid-2">
-          <div class="countdown-box">
-            <div class="cd-days stat-accent" id="totalLessons">0</div>
-            <div class="cd-label">Total Lessons</div>
-          </div>
-          <div class="countdown-box">
-            <div class="cd-days stat-green" id="teachStreak">0</div>
-            <div class="cd-label">Teaching Day Streak</div>
+    <!-- TAB 1: STUDENT LIST + STUDENT DETAIL VIEW -->
+    <div id="tabStudents">
+      <!-- List View -->
+      <div id="studentsListView">
+        <div class="card">
+          <div class="grid-2">
+            <div class="countdown-box">
+              <div class="cd-days stat-accent" id="totalStudents">0</div>
+              <div class="cd-label">Students</div>
+            </div>
+            <div class="countdown-box">
+              <div class="cd-days stat-green" id="totalLessons">0</div>
+              <div class="cd-label">Sessions Logged</div>
+            </div>
           </div>
         </div>
+
+        <div class="card no-print">
+          <details>
+            <summary style="cursor:pointer; font-size:0.82rem; font-weight:700; color:var(--accent); list-style:none;">
+              + Add Student / Log Session ▾
+            </summary>
+            <div style="margin-top:12px;">
+              <label class="field-label" for="logStudent">Student Name (select or type new)</label>
+              <input type="text" id="logStudent" class="field" list="studentSuggestions" placeholder="e.g., Madhav, Raghav (or leave blank for Class)" oninput="autoFillStudentClass('logStudent', 'logCls', 'logSub', 'logSubCustom')" />
+              <div class="row-2">
+                <div>
+                  <label class="field-label" for="logCls">Class (auto-fills, editable)</label>
+                  <select id="logCls" class="field" onchange="populateSubjects('logCls','logSub','logSubCustom')">
+                    <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+                    <option>Class 9</option><option selected>Class 10</option>
+                    <option>Class 11</option><option>Class 12</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="logSub">Subject</label>
+                  <select id="logSub" class="field" onchange="handleCustomSub(this, 'logSubCustom')"></select>
+                </div>
+              </div>
+              <input type="text" id="logSubCustom" class="field hidden" placeholder="Type custom subject name..." />
+              <input type="text" id="logTopic" class="field" placeholder="What was taught today (Chapter / Topic)" />
+              <input type="text" id="logNote" class="field" placeholder="Homework / Next step (optional)" />
+              <button class="btn" onclick="addLesson()">+ Save Student Session</button>
+            </div>
+          </details>
+        </div>
+
+        <input type="text" id="stuDirSearch" class="search-input no-print" placeholder="Search student name..." oninput="renderStudentDirectory()" />
+        <div class="tabs no-print" id="logClassTabs"></div>
+        <div id="studentDirList"></div>
       </div>
 
+      <!-- Single Student Detail View (Replaces 404 student.html) -->
+      <div id="studentDetailView" class="hidden">
+        <div class="card">
+          <div class="detail-head">
+            <div>
+              <h2 id="dtName" style="margin:0; font-size:1.15rem;">Student</h2>
+              <div class="lesson-meta" id="dtMeta">Class 10</div>
+            </div>
+            <button class="chip-btn" onclick="closeStudentDetail()">← Back</button>
+          </div>
+          <div class="row-2" style="align-items:end; margin-bottom:6px;">
+            <div>
+              <label class="field-label" for="dtClassSelect">Change Student's Class</label>
+              <select id="dtClassSelect" class="field" style="margin-bottom:0;" onchange="changeActiveStudentClass(this.value)">
+                <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+                <option>Class 9</option><option>Class 10</option>
+                <option>Class 11</option><option>Class 12</option>
+              </select>
+            </div>
+            <button class="chip-btn primary" style="height:40px;" onclick="quickJumpLogForStudent()">+ Log Session</button>
+          </div>
+          <div class="stats-grid" style="margin-top:10px;">
+            <div class="stat-box"><div class="stat-val" id="dtSessions">0</div><div class="stat-lbl">Sessions</div></div>
+            <div class="stat-box"><div class="stat-val" id="dtDocs">0</div><div class="stat-lbl">Notes/PDFs</div></div>
+            <div class="stat-box"><div class="stat-val" id="dtAvg">0%</div><div class="stat-lbl">Test Avg</div></div>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" id="dtTabLogs" onclick="setDetailTab('logs')">What Taught</button>
+          <button class="tab-btn" id="dtTabDocs" onclick="setDetailTab('docs')">Notes &amp; PDFs</button>
+          <button class="tab-btn" id="dtTabMarks" onclick="setDetailTab('marks')">Test Marks</button>
+        </div>
+        <div id="dtContent"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: NOTES & PDFs (Class-wise & Student-wise) -->
+    <div id="tabNotes" class="hidden">
       <div class="card no-print">
         <div class="card-title">
-          <span id="logFormTitle">Log a Lesson</span>
-          <button class="icon-btn" style="padding:4px 8px; font-size:0.68rem;" onclick="downloadCSV('myhub_coaching.csv', ['Date','Class','Subject','Topic','Note'], lessons.map(l=>[l.date,l.cls,l.subject,l.topic,l.note||'']))">CSV</button>
+          <span id="noteFormTitle">Save Note / Upload PDF</span>
+          <span style="font-size:0.68rem; color:var(--green);">Drive Connected ●</span>
         </div>
-        <div id="logEditBanner" class="edit-banner hidden">
+        <div id="noteEditBanner" class="edit-banner hidden">
+          <span>Editing saved note</span>
+          <button type="button" class="chip-btn" onclick="cancelNoteEdit()">Cancel</button>
+        </div>
+        <label class="field-label" for="noteStudent">Assign to Student (optional — leave blank for Whole Class)</label>
+        <input type="text" id="noteStudent" class="field" list="studentSuggestions" placeholder="All students in class, or pick a student..." oninput="autoFillStudentClass('noteStudent', 'noteCls', 'noteSub', 'noteSubCustom')" />
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="noteCls">Class</label>
+            <select id="noteCls" class="field" onchange="populateSubjects('noteCls','noteSub','noteSubCustom')">
+              <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+              <option>Class 9</option><option selected>Class 10</option>
+              <option>Class 11</option><option>Class 12</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="noteSub">Subject</label>
+            <select id="noteSub" class="field" onchange="handleCustomSub(this, 'noteSubCustom')"></select>
+          </div>
+        </div>
+        <input type="text" id="noteSubCustom" class="field hidden" placeholder="Type custom subject name..." />
+        <input type="text" id="noteTopic" class="field" placeholder="Chapter / Topic (creates folder in Drive)" />
+        <textarea id="noteBody" class="field" style="min-height:95px;" placeholder="Write or paste notes, formulas, Q&A..."></textarea>
+
+        <div class="upload-box">
+          <input type="file" id="pdfInput" accept="application/pdf" style="display:none;" onchange="uploadPDFToDrive(this)" />
+          <button type="button" class="chip-btn primary" onclick="openPinModal()">⬆ Upload PDF to Drive</button>
+          <div class="upload-status" id="uploadStatus">Saves to: Class → Subject → Topic</div>
+        </div>
+
+        <input type="url" id="notePdfUrl" class="field" placeholder="Google Drive PDF Link (auto-filled on upload)" />
+        <button class="btn" id="noteSaveBtn" onclick="saveNote()">+ Save Note &amp; PDF Link</button>
+      </div>
+
+      <input type="text" id="noteSearch" class="search-input no-print" placeholder="Search class, student, subject, topic..." oninput="renderNotes()" />
+      <div class="tabs no-print" id="noteClassTabs"></div>
+      <div id="noteList"></div>
+    </div>
+
+    <!-- TAB 3: TEST MARKS -->
+    <div id="tabMarks" class="hidden">
+      <div class="card no-print">
+        <div class="card-title">
+          <span>Log Test Marks</span>
+          <button class="icon-btn" style="padding:4px 8px; font-size:0.68rem;" onclick="downloadCSV('myhub_marks.csv', ['Date','Student','Class','Subject','Chapter','Scored','OutOf','Pct'], marks.map(m=>[m.date,m.student,m.cls,m.subject,m.chapter,m.scored,m.outOf,Math.round((m.scored/m.outOf)*100)+'%']))">CSV</button>
+        </div>
+        <label class="field-label" for="mkStudent">Student Name</label>
+        <input type="text" id="mkStudent" class="field" list="studentSuggestions" placeholder="Student Name (e.g., Madhav, Raghav)" oninput="autoFillStudentClass('mkStudent', 'mkCls', 'mkSub', 'mkSubCustom')" />
+        <div class="row-2">
+          <div>
+            <label class="field-label" for="mkCls">Class</label>
+            <select id="mkCls" class="field" onchange="populateSubjects('mkCls','mkSub','mkSubCustom')">
+              <option>Class 6</option><option>Class 7</option><option>Class 8</option>
+              <option>Class 9</option><option selected>Class 10</option>
+              <option>Class 11</option><option>Class 12</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="mkSub">Subject</label>
+            <select id="mkSub" class="field" onchange="handleCustomSub(this, 'mkSubCustom')"></select>
+          </div>
+        </div>
+        <input type="text" id="mkSubCustom" class="field hidden" placeholder="Type custom subject name..." />
+        <input type="text" id="mkChapter" class="field" placeholder="Chapter / Test Name" />
+        <div class="row-2">
+          <input type="number" id="mkScored" class="field" placeholder="Marks Scored" step="0.5" min="0" />
+          <input type="number" id="mkOutOf" class="field" placeholder="Out of" step="0.5" min="1" />
+        </div>
+        <input type="text" id="mkNote" class="field" placeholder="Remarks / weak area (optional)" />
+        <button class="btn" onclick="addMark()">+ Save Test Score</button>
+      </div>
+
+      <input type="text" id="studentSearch" class="search-input no-print" placeholder="Search student name..." oninput="renderStudentsMarks()" />
+      <div class="tabs no-print" id="markClassTabs"></div>
+      <div id="studentMarksList"></div>
+    </div>
+  </div>
+
+  <datalist id="studentSuggestions"></datalist>
+
+  <!-- Full Note Reader Sheet -->
+  <div id="readerOverlay" class="sheet-overlay" onclick="if(event.target === this) closeReader()">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div>
+          <span id="rdBadge" class="cls-badge">Class</span>
+          <h3 id="rdTitle" style="margin-top:4px; font-size:1rem;">Topic</h3>
+        </div>
+        <button class="sheet-close" onclick="closeReader()">✕</button>
+      </div>
+      <div class="sheet-body" id="rdBody"></div>
+    </div>
+  </div>
+
+  <!-- Compact PIN Modal -->
+  <div id="pinOverlay" class="sheet-overlay" onclick="if(event.target === this) closePinModal()">
+    <div class="sheet" style="max-height:auto;">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h3 style="margin:0; font-size:1rem;">🔒 Enter Upload PIN</h3>
+        <button class="sheet-close" onclick="closePinModal()">✕</button>
+      </div>
+      <input type="password" id="modalPinInput" class="field" inputmode="numeric" placeholder="PIN" style="text-align:center; font-size:1.1rem; letter-spacing:4px;" onkeydown="if(event.key==='Enter') confirmPinAndPickFile()" />
+      <button type="button" class="btn" onclick="confirmPinAndPickFile()">Unlock &am="edit-banner hidden">
           <span>Editing saved lesson</span>
           <button type="button" class="chip-btn" onclick="cancelLessonEdit()">Cancel</button>
         </div>
