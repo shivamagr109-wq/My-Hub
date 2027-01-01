@@ -863,36 +863,44 @@ function closeRestoreOptions() {
   const choice = document.getElementById('restoreSheetOverlay');
   if (choice) choice.classList.remove('open');
 }
-/* ---------- SWIPE NAVIGATION BETWEEN TABS ---------- */
+/* ---------- LIVE SENSITIVE SWIPE NAVIGATION BETWEEN TABS ---------- */
 (function enableTabSwipe() {
   const PAGES = ['index.html', 'studies.html', 'revise.html', 'coaching.html', 'vault.html'];
   const currentFile = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   const currentIdx = PAGES.indexOf(currentFile);
   if (currentIdx === -1) return;
 
-  // Smooth fade/slide-in when a page loads
+  // Target only the main .app container so the bottom nav stays rock-solid
+  const getTarget = () => document.querySelector('.app') || document.body;
+
   const style = document.createElement('style');
   style.textContent = `
-    body.slide-in-right { animation: hubSlideRight 0.22s ease-out; }
-    body.slide-in-left  { animation: hubSlideLeft 0.22s ease-out; }
-    @keyframes hubSlideRight { from { opacity: 0.4; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
-    @keyframes hubSlideLeft  { from { opacity: 0.4; transform: translateX(-28px); } to { opacity: 1; transform: translateX(0); } }
-    body.slide-out-left  { transition: transform 0.16s ease, opacity 0.16s ease; transform: translateX(-36px); opacity: 0; }
-    body.slide-out-right { transition: transform 0.16s ease, opacity 0.16s ease; transform: translateX(36px); opacity: 0; }
+    .app { will-change: transform, opacity; }
+    .app.swipe-enter-right { animation: hubEnterRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .app.swipe-enter-left  { animation: hubEnterLeft  0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    @keyframes hubEnterRight {
+      from { transform: translateX(42%); opacity: 0.75; }
+      to   { transform: translateX(0);   opacity: 1; }
+    }
+    @keyframes hubEnterLeft {
+      from { transform: translateX(-42%); opacity: 0.75; }
+      to   { transform: translateX(0);    opacity: 1; }
+    }
   `;
   document.head.appendChild(style);
 
-  // Play arrival animation if we just swiped here
+  // Smooth arrival slide when the new page opens
   const dir = sessionStorage.getItem('myhub_swipe_dir');
   if (dir === 'left' || dir === 'right') {
-    document.body.classList.add(dir === 'left' ? 'slide-in-right' : 'slide-in-left');
+    const el = getTarget();
+    el.classList.add(dir === 'left' ? 'swipe-enter-right' : 'swipe-enter-left');
     sessionStorage.removeItem('myhub_swipe_dir');
   }
 
-  let startX = 0, startY = 0, tracking = false;
+  let startX = 0, startY = 0, lastDX = 0;
+  let tracking = false, locked = false, horizontal = false;
 
   document.addEventListener('touchstart', (e) => {
-    // Ignore swipes inside inputs, textareas, bottom sheets, or the draggable + button
     if (e.target.closest('input, textarea, select, button, .sheet-overlay, .gsearch-overlay, #qaFab')) {
       tracking = false;
       return;
@@ -901,31 +909,69 @@ function closeRestoreOptions() {
     if (!t) return;
     startX = t.clientX;
     startY = t.clientY;
+    lastDX = 0;
     tracking = true;
+    locked = false;
+    horizontal = false;
   }, { passive: true });
 
-  document.addEventListener('touchend', (e) => {
+  document.addEventListener('touchmove', (e) => {
     if (!tracking) return;
-    tracking = false;
-    const t = e.changedTouches[0];
+    const t = e.touches[0];
     if (!t) return;
 
     const dx = t.clientX - startX;
     const dy = t.clientY - startY;
 
-    // Require a clear horizontal swipe (> 75px) that isn't a vertical scroll
-    if (Math.abs(dx) < 75 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+    if (!locked) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      locked = true;
+      horizontal = Math.abs(dx) > Math.abs(dy) * 0.9;
+      if (!horizontal) {
+        tracking = false;
+        return;
+      }
+    }
 
-    if (dx < 0 && currentIdx < PAGES.length - 1) {
-      // Swiped LEFT -> go to NEXT tab
+    // Resist edge swipes gently so you feel the boundary
+    const atStart = dx > 0 && currentIdx === 0;
+    const atEnd = dx < 0 && currentIdx === PAGES.length - 1;
+    const offset = (atStart || atEnd) ? dx * 0.22 : dx * 0.65;
+
+    lastDX = dx;
+    const el = getTarget();
+    el.style.transition = 'none';
+    el.style.transform = `translateX(${offset}px)`;
+    el.style.opacity = String(Math.max(0.75, 1 - Math.abs(offset) / 480));
+  }, { passive: true });
+
+  document.addEventListener('touchend', () => {
+    if (!tracking || !horizontal) {
+      tracking = false;
+      return;
+    }
+    tracking = false;
+    const el = getTarget();
+
+    // Very sensitive trigger: just 38px horizontal flick
+    if (lastDX <= -38 && currentIdx < PAGES.length - 1) {
       sessionStorage.setItem('myhub_swipe_dir', 'left');
-      document.body.classList.add('slide-out-left');
-      setTimeout(() => { location.href = PAGES[currentIdx + 1]; }, 140);
-    } else if (dx > 0 && currentIdx > 0) {
-      // Swiped RIGHT -> go to PREVIOUS tab
+      el.style.transition = 'transform 0.16s cubic-bezier(0.4, 0, 1, 1), opacity 0.16s ease';
+      el.style.transform = 'translateX(-48%)';
+      el.style.opacity = '0.7';
+      setTimeout(() => { location.href = PAGES[currentIdx + 1]; }, 120);
+    } else if (lastDX >= 38 && currentIdx > 0) {
       sessionStorage.setItem('myhub_swipe_dir', 'right');
-      document.body.classList.add('slide-out-right');
-      setTimeout(() => { location.href = PAGES[currentIdx - 1]; }, 140);
+      el.style.transition = 'transform 0.16s cubic-bezier(0.4, 0, 1, 1), opacity 0.16s ease';
+      el.style.transform = 'translateX(48%)';
+      el.style.opacity = '0.7';
+      setTimeout(() => { location.href = PAGES[currentIdx - 1]; }, 120);
+    } else {
+      // Snap back smoothly if swipe was too tiny
+      el.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
+      el.style.transform = 'translateX(0)';
+      el.style.opacity = '1';
     }
   }, { passive: true });
 })();
+
